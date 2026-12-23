@@ -301,7 +301,21 @@
       background: #000000;
       overflow: hidden;
     }
-    .player-video { width: 100%; height: 100%; background: #000000; object-fit: contain; }
+    .player-video,
+    .player-iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #000000;
+      object-fit: contain;
+    }
+    .player-iframe {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+    }
+    .player-iframe.show { display: block; }
 
     /* CAJÓN A LA IZQUIERDA DENTRO DEL REPRODUCTOR */
     .player-left-drawer {
@@ -471,6 +485,7 @@
       </div>
 
       <video class="player-video" id="videoEl" playsinline webkit-playsinline autoplay></video>
+      <iframe class="player-iframe" id="playerIframe" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
 
       <div class="player-bottombar">
         <button type="button" class="player-ctrl-btn" id="btnPlayerCategory"><span>☰</span><span>Categoría</span></button>
@@ -493,6 +508,7 @@
     let subcatActiva = "todas";
     let playerModo = "tv";
     let hls = null;
+    let fallbackTimer = null;
     let orientationLocked = false;
 
     const filmeChannel = (typeof BroadcastChannel !== "undefined")
@@ -710,8 +726,26 @@
       orientationLocked = false;
     }
 
+    function esPosibleHls(url) {
+      return /\.m3u8($|[?#])/i.test(url) || /workers\.dev/i.test(url);
+    }
+
+    function activarIframeFallback(url) {
+      const iframe = document.getElementById("playerIframe");
+      const video = document.getElementById("videoEl");
+      if (hls) { hls.destroy(); hls = null; }
+      video.pause();
+      video.removeAttribute("src");
+      iframe.src = url;
+      iframe.classList.add("show");
+      iframe.onload = () => setPlayerLoading(false);
+      setTimeout(() => setPlayerLoading(false), 1800);
+    }
+
     function openPlayer(item) {
       if (!item || !item.url) return;
+      clearTimeout(fallbackTimer);
+
       playerModo = clasificarTipo(item);
       document.querySelectorAll(".player-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.pmode === playerModo));
       document.getElementById("playerTitle").textContent = item.titulo;
@@ -721,29 +755,64 @@
       lockLandscapeSafe();
 
       const video = document.getElementById("videoEl");
+      const iframe = document.getElementById("playerIframe");
+      iframe.classList.remove("show");
+      iframe.removeAttribute("src");
+
       if (hls) { hls.destroy(); hls = null; }
       video.pause();
       video.removeAttribute("src");
-      video.onplaying = () => setPlayerLoading(false);
+      video.onplaying = () => {
+        clearTimeout(fallbackTimer);
+        setPlayerLoading(false);
+      };
       video.onwaiting = () => setPlayerLoading(true, "Cargando");
 
-      if (/\.m3u8($|[?#])/i.test(item.url) && window.Hls && Hls.isSupported()) {
+      const tryDirectVideo = () => {
+        video.src = item.url;
+        video.onerror = () => activarIframeFallback(item.url);
+        video.play().catch(() => {
+          fallbackTimer = setTimeout(() => activarIframeFallback(item.url), 2200);
+        });
+      };
+
+      if (esPosibleHls(item.url) && window.Hls && Hls.isSupported()) {
         hls = new Hls({ enableWorker: true, lowLatencyMode: true });
         hls.loadSource(item.url);
         hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => setPlayerLoading(false)));
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          video.play().catch(() => setPlayerLoading(false));
+        });
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (data && data.fatal) {
+            if (hls) { hls.destroy(); hls = null; }
+            tryDirectVideo();
+          }
+        });
+        fallbackTimer = setTimeout(() => {
+          if (video.readyState < 2) {
+            activarIframeFallback(item.url);
+          }
+        }, 5500);
       } else {
-        video.src = item.url;
-        video.play().catch(() => setPlayerLoading(false));
+        tryDirectVideo();
       }
     }
 
     function closePlayer() {
+      clearTimeout(fallbackTimer);
       const video = document.getElementById("videoEl");
+      const iframe = document.getElementById("playerIframe");
       if (hls) { hls.destroy(); hls = null; }
+      video.onerror = null;
+      video.onplaying = null;
+      video.onwaiting = null;
       video.pause();
       video.removeAttribute("src");
       video.load();
+      iframe.onload = null;
+      iframe.classList.remove("show");
+      iframe.removeAttribute("src");
       setPlayerLoading(false);
       document.getElementById("playerLeftDrawer").classList.remove("open");
       document.getElementById("playerModal").classList.remove("open");
