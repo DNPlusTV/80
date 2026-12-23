@@ -16,5 +16,11 @@
     "logo": "https://i.imgur.com/SnLFVpf.jpeg",
     "category": "General",
     "url": "https://streaming.dnplustv.xy/HOLA_TV/index.m3u8"
+  },
+  {
+    "name": "DISCOVERY KIDS",
+    "logo": "https://i.imgur.com/jvtwBPC.jpeg",
+    "category": "Infantiles",
+    "url": "https://streaming.dnplustv.xy/DISCOVERY_KIDS/index.m3u8"
   }
 ]
