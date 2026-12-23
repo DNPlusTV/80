@@ -136,16 +136,26 @@
       background: #04070f;
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
-    .player-shell video {
+    .player-shell video,
+    .player-shell iframe {
       width: 100%;
       height: 100%;
       object-fit: contain;
       display: block;
       border: none;
     }
+    .player-shell iframe {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background: #000000;
+    }
+    .player-shell iframe.show { display: block; }
     .player-overlay {
       position: absolute;
       inset: 0;
+      z-index: 6;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -333,6 +343,7 @@
 
       <div class="player-shell">
         <video id="videoPlayer" controls playsinline></video>
+        <iframe id="panelIframe" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
         <div class="player-overlay" id="playerOverlay">
           <span class="overlay-badge">DNPLUS PLAYER HD</span>
           <div class="overlay-title" id="overlayTitle">Listo para probar señal</div>
@@ -377,6 +388,7 @@
     ];
 
     let hls = null;
+    let fallbackTimer = null;
     let cachedGroupedChannels = null;
     let flatServerList = [];
     let loadedM3uItems = [];
@@ -753,14 +765,20 @@
     }
 
     function stopPlayer() {
+      clearTimeout(fallbackTimer);
       const video = document.getElementById('videoPlayer');
+      const iframe = document.getElementById('panelIframe');
       if (hls) {
         hls.destroy();
         hls = null;
       }
+      video.onerror = null;
       video.pause();
       video.removeAttribute('src');
       video.load();
+      iframe.onload = null;
+      iframe.classList.remove('show');
+      iframe.removeAttribute('src');
       setPlayerPill('DETENIDO', '');
       setOverlay(true, 'Reproductor detenido', 'Selecciona un servidor abajo o pega un enlace .m3u8');
     }
@@ -769,6 +787,26 @@
       if (!badgeEl) return;
       badgeEl.className = 'badge-state ' + cls;
       badgeEl.textContent = text;
+    }
+
+    function activarIframePanel(url, badgeEl) {
+      clearTimeout(fallbackTimer);
+      const video = document.getElementById('videoPlayer');
+      const iframe = document.getElementById('panelIframe');
+      if (hls) { hls.destroy(); hls = null; }
+      video.pause();
+      video.removeAttribute('src');
+      iframe.src = url;
+      iframe.classList.add('show');
+      iframe.onload = function () {
+        setPlayerPill('● EMBED / WORKER', 'live');
+        setOverlay(false);
+        setBadgeState(badgeEl, 'ok', '● EMBED');
+      };
+      fallbackTimer = setTimeout(function () {
+        setOverlay(false);
+        setPlayerPill('● EMBED / WORKER', 'live');
+      }, 1800);
     }
 
     function playUrlDirect(url, labelText, badgeEl) {
@@ -788,13 +826,29 @@
         return;
       }
 
-      const isHls = /\.m3u8($|[?#])/i.test(finalUrl) || /\/hls\?/i.test(finalUrl);
+      const isHls = /\.m3u8($|[?#])/i.test(finalUrl) || /\/hls\?/i.test(finalUrl) || /workers\.dev/i.test(finalUrl);
+
+      const tryDirectVideo = function () {
+        video.src = finalUrl;
+        video.onerror = function () { activarIframePanel(finalUrl, badgeEl); };
+        video.play()
+          .then(function () {
+            clearTimeout(fallbackTimer);
+            setPlayerPill('● EN VIVO', 'live');
+            setOverlay(false);
+            setBadgeState(badgeEl, 'ok', '● FUNCIONA');
+          })
+          .catch(function () {
+            fallbackTimer = setTimeout(function () { activarIframePanel(finalUrl, badgeEl); }, 2000);
+          });
+      };
 
       if (isHls && window.Hls && window.Hls.isSupported()) {
         hls = new window.Hls({ manifestLoadingTimeOut: 9000, levelLoadingTimeOut: 9000 });
         hls.loadSource(finalUrl);
         hls.attachMedia(video);
         hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
+          clearTimeout(fallbackTimer);
           setPlayerPill('● EN VIVO', 'live');
           setOverlay(false);
           setBadgeState(badgeEl, 'ok', '● FUNCIONA');
@@ -802,34 +856,15 @@
         });
         hls.on(window.Hls.Events.ERROR, function (_, data) {
           if (data && data.fatal) {
-            if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
-              setPlayerPill('NO RESPONDE', 'err');
-              setOverlay(true, 'Servidor sin señal o bloqueado', 'Prueba otro servidor de este mismo canal');
-              setBadgeState(badgeEl, 'fail', '● NO FUNCIONA');
-              hls.destroy();
-              hls = null;
-            } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-              hls.recoverMediaError();
-            } else {
-              setPlayerPill('SIN SEÑAL', 'err');
-              setOverlay(true, 'Error de reproducción', 'Este servidor no transmitió');
-              setBadgeState(badgeEl, 'fail', '● NO FUNCIONA');
-            }
+            if (hls) { hls.destroy(); hls = null; }
+            tryDirectVideo();
           }
         });
+        fallbackTimer = setTimeout(function () {
+          if (video.readyState < 2) activarIframePanel(finalUrl, badgeEl);
+        }, 5500);
       } else {
-        video.src = finalUrl;
-        video.play()
-          .then(function () {
-            setPlayerPill('● EN VIVO', 'live');
-            setOverlay(false);
-            setBadgeState(badgeEl, 'ok', '● FUNCIONA');
-          })
-          .catch(function () {
-            setPlayerPill('NO RESPONDE', 'err');
-            setOverlay(true, 'No disponible en navegador', 'El enlace no pudo reproducirse');
-            setBadgeState(badgeEl, 'fail', '● NO FUNCIONA');
-          });
+        tryDirectVideo();
       }
     }
 
