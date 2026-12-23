@@ -305,6 +305,17 @@
         <button type="button" class="btn-red" id="btnClearSaved">Limpiar guardados</button>
       </div>
 
+      <div class="row" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1);">
+        <input type="file" id="m3uFileInput" accept=".m3u,.m3u8,.txt" style="display:none;" />
+        <button type="button" class="btn-purple" id="btnUploadM3u">📂 Subir lista.m3u / archivo.m3u</button>
+        <select id="bulkCatFilter" style="min-width:150px;">
+          <option value="TODAS">Categoría: TODAS</option>
+        </select>
+        <button type="button" class="btn-sky" id="btnShortenBulk">⚡ Acortar Categoría / Todos</button>
+        <button type="button" class="btn-green" id="btnSyncViewer">📡 Enviar a Espectadores</button>
+      </div>
+      <div class="msg" id="bulkMsg">Subí un archivo .m3u / .m3u8 para acortar y sincronizar por categoría.</div>
+
       <div class="short-out" id="shortResult">https://streaming.dnplustv.xy/LAS_ESTRELLAS/index.m3u8</div>
       <div class="saved-strip" id="savedStrip"></div>
     </div>
@@ -353,6 +364,12 @@
     const CHANNELS_KEY = 'dnplus_panel_channels_v2';
     const CATALOG_CACHE_KEY = 'dnplus_catalog_cache_v2';
     const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+    const RECIBIDOS_VIEWER_KEY = 'dnplus_filme_recibidos_v1';
+    const ENVIO_BRIDGE_KEY = 'dnplus_filme_envio_bridge_v1';
+    const filmeChannel = (typeof BroadcastChannel !== 'undefined')
+      ? new BroadcastChannel('dnplus_filme_canal_v1')
+      : null;
+
     const SOURCES = [
       'https://iptv-org.github.io/iptv/countries/ar.m3u',
       'https://iptv-org.github.io/iptv/countries/mx.m3u',
@@ -362,6 +379,7 @@
     let hls = null;
     let cachedGroupedChannels = null;
     let flatServerList = [];
+    let loadedM3uItems = [];
 
     function setShortStatus(txt) {
       const el = document.getElementById('shortStatus');
@@ -390,6 +408,54 @@
       const slug = slugifyChannel(channelName);
       const file = fileName === 'playlist.m3u8' ? 'playlist.m3u8' : 'index.m3u8';
       return BASE_DOMAIN + '/' + slug + '/' + file;
+    }
+
+    function mapCategoryForViewer(catRaw) {
+      const c = String(catRaw || 'General').trim();
+      const l = c.toLowerCase();
+      if (/vivo|tv|canal|deporte|noticia|live|novela|telenovela|infantil|documental/.test(l)) return c;
+      if (/peli|cine|movie|film/.test(l)) return 'películas';
+      if (/serie|temp|animad/.test(l)) return 'series';
+      return c || 'en vivo';
+    }
+
+    function syncAllToViewer(singleItem) {
+      const saved = getSavedChannels();
+      const viewerItems = saved.map(function (ch) {
+        return {
+          titulo: ch.name,
+          name: ch.name,
+          cat: mapCategoryForViewer(ch.category || 'en vivo'),
+          category: ch.category || 'General',
+          img: ch.logo || '',
+          logo: ch.logo || '',
+          url: ch.origUrl || ch.url || '',
+          shortUrl: ch.url || buildStreamUrl(ch.name, ch.file || 'index.m3u8'),
+          slug: ch.slug,
+          descripcion: 'Canal sincronizado desde el Panel Acortador DNPlus'
+        };
+      });
+
+      const payload = {
+        type: 'DNPLUS_FILME_SYNC',
+        item: singleItem || null,
+        items: viewerItems,
+        ts: Date.now()
+      };
+
+      try { localStorage.setItem(RECIBIDOS_VIEWER_KEY, JSON.stringify(viewerItems)); } catch (_) {}
+      try { localStorage.setItem(ENVIO_BRIDGE_KEY, JSON.stringify(payload)); } catch (_) {}
+      if (filmeChannel) {
+        try { filmeChannel.postMessage(payload); } catch (_) {}
+      }
+      try {
+        if (window.parent && window.parent !== window) window.parent.postMessage(payload, '*');
+        if (window.opener && !window.opener.closed) window.opener.postMessage(payload, '*');
+      } catch (_) {}
+
+      setShortStatus('SINCRONIZADO (' + viewerItems.length + ')');
+      const bulkMsg = document.getElementById('bulkMsg');
+      if (bulkMsg) bulkMsg.textContent = '✓ ' + viewerItems.length + ' canales enviados a Espectadores.';
     }
 
     function getSavedChannels() {
@@ -512,7 +578,98 @@
       saveChannels(list);
       saveDraftState();
       renderSavedChannelsStrip();
-      setShortStatus('GUARDADO: ' + slug);
+      syncAllToViewer({
+        titulo: record.name,
+        name: record.name,
+        cat: mapCategoryForViewer(record.category),
+        img: record.logo,
+        url: record.origUrl || record.url,
+        shortUrl: record.url
+      });
+      setShortStatus('GUARDADO Y ENVIADO: ' + slug);
+    }
+
+    function parseM3uText(text) {
+      const lines = text.split(/\r?\n/);
+      const list = [];
+      let currentName = '';
+      let currentGroup = '';
+      let currentLogo = '';
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        if (line.startsWith('#EXTINF:')) {
+          const grpMatch = line.match(/group-title="([^"]*)"/i);
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+          currentGroup = grpMatch ? grpMatch[1] : '';
+          currentLogo = logoMatch ? logoMatch[1] : '';
+          const commaIdx = line.lastIndexOf(',');
+          currentName = commaIdx >= 0 ? line.slice(commaIdx + 1).trim() : 'Canal';
+        } else if (!line.startsWith('#')) {
+          list.push({ name: currentName || 'Canal', group: currentGroup, logo: currentLogo, url: line });
+          currentName = '';
+          currentGroup = '';
+          currentLogo = '';
+        }
+      }
+      return list;
+    }
+
+    function refreshBulkCategorySelect() {
+      const sel = document.getElementById('bulkCatFilter');
+      if (!sel) return;
+      const cats = Array.from(new Set(loadedM3uItems.map(function (x) { return x.group || 'General'; }))).sort();
+      sel.innerHTML = '<option value="TODAS">Categoría: TODAS (' + loadedM3uItems.length + ')</option>';
+      cats.forEach(function (c) {
+        const count = loadedM3uItems.filter(function (x) { return (x.group || 'General') === c; }).length;
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c + ' (' + count + ')';
+        sel.appendChild(opt);
+      });
+    }
+
+    function shortenBulkByCategory() {
+      const bulkMsg = document.getElementById('bulkMsg');
+      if (!loadedM3uItems.length) {
+        if (bulkMsg) bulkMsg.textContent = 'Primero subí un archivo .m3u / .m3u8.';
+        setShortStatus('SIN ARCHIVO M3U');
+        return;
+      }
+      const chosenCat = document.getElementById('bulkCatFilter').value;
+      const file = document.getElementById('fileSelect').value === 'playlist.m3u8' ? 'playlist.m3u8' : 'index.m3u8';
+      const subset = chosenCat === 'TODAS'
+        ? loadedM3uItems
+        : loadedM3uItems.filter(function (x) { return (x.group || 'General') === chosenCat; });
+
+      const list = getSavedChannels();
+      const map = new Map();
+      list.forEach(function (item) { map.set(item.slug, item); });
+
+      let count = 0;
+      subset.forEach(function (item) {
+        const name = (item.name || 'Canal').trim();
+        const slug = slugifyChannel(name);
+        const rec = {
+          name: name,
+          slug: slug,
+          category: item.group || document.getElementById('categorySelect').value || 'General',
+          logo: item.logo || '',
+          file: file,
+          url: buildStreamUrl(name, file),
+          origUrl: (item.url || '').trim(),
+          updatedAt: Date.now()
+        };
+        map.set(slug, rec);
+        count++;
+      });
+
+      saveChannels(Array.from(map.values()));
+      renderSavedChannelsStrip();
+      syncAllToViewer();
+      if (bulkMsg) {
+        bulkMsg.textContent = '✓ Acortados y sincronizados ' + count + ' enlaces de "' + chosenCat + '".';
+      }
     }
 
     function downloadFile(filename, content, mimeType) {
@@ -674,32 +831,6 @@
             setBadgeState(badgeEl, 'fail', '● NO FUNCIONA');
           });
       }
-    }
-
-    function parseM3uText(text) {
-      const lines = text.split(/\r?\n/);
-      const list = [];
-      let currentName = '';
-      let currentGroup = '';
-      let currentLogo = '';
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-        if (line.startsWith('#EXTINF:')) {
-          const grpMatch = line.match(/group-title="([^"]*)"/i);
-          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
-          currentGroup = grpMatch ? grpMatch[1] : '';
-          currentLogo = logoMatch ? logoMatch[1] : '';
-          const commaIdx = line.lastIndexOf(',');
-          currentName = commaIdx >= 0 ? line.slice(commaIdx + 1).trim() : 'Canal';
-        } else if (!line.startsWith('#')) {
-          list.push({ name: currentName || 'Canal', group: currentGroup, logo: currentLogo, url: line });
-          currentName = '';
-          currentGroup = '';
-          currentLogo = '';
-        }
-      }
-      return list;
     }
 
     function normalizeMatchText(str) {
@@ -976,8 +1107,28 @@
     document.getElementById('btnClearSaved').addEventListener('click', function () {
       saveChannels([]);
       renderSavedChannelsStrip();
+      syncAllToViewer();
       setShortStatus('LISTA LIMPIA');
     });
+
+    document.getElementById('btnUploadM3u').addEventListener('click', function () {
+      document.getElementById('m3uFileInput').click();
+    });
+    document.getElementById('m3uFileInput').addEventListener('change', function (e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        loadedM3uItems = parseM3uText(String(reader.result || ''));
+        refreshBulkCategorySelect();
+        const bulkMsg = document.getElementById('bulkMsg');
+        if (bulkMsg) bulkMsg.textContent = 'Archivo "' + f.name + '" cargado: ' + loadedM3uItems.length + ' canales detectados.';
+        setShortStatus('M3U CARGADO (' + loadedM3uItems.length + ')');
+      };
+      reader.readAsText(f, 'utf-8');
+    });
+    document.getElementById('btnShortenBulk').addEventListener('click', shortenBulkByCategory);
+    document.getElementById('btnSyncViewer').addEventListener('click', function () { syncAllToViewer(); });
 
     document.getElementById('btnPlayTarget').addEventListener('click', function () {
       const inputVal = document.getElementById('targetUrlInput').value.trim();
