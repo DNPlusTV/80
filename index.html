@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Acortador DNPlus</title>
+  <title>Panel DNPlus — Generador M3U8</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     * { box-sizing: border-box; }
@@ -89,11 +89,14 @@
       font-weight: 700;
       color: #ffffff;
       background: #1e293b;
+      transition: transform 0.08s ease, opacity 0.15s ease;
     }
+    button:active { transform: scale(0.98); }
     .btn-sky { background: linear-gradient(135deg, #0284c7, #2563eb); border: none; }
     .btn-green { background: linear-gradient(135deg, #16a34a, #0d9488); border: none; }
     .btn-purple { background: linear-gradient(135deg, #7c3aed, #db2777); border: none; }
     .btn-amber { background: linear-gradient(135deg, #d97706, #ea580c); border: none; }
+    .btn-red { background: linear-gradient(135deg, #dc2626, #991b1b); border: none; }
     .short-out {
       margin-top: 10px;
       padding: 10px 12px;
@@ -133,8 +136,7 @@
       background: #04070f;
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
-    .player-shell video,
-    .player-shell iframe {
+    .player-shell video {
       width: 100%;
       height: 100%;
       object-fit: contain;
@@ -264,33 +266,46 @@
   <div class="wrap">
     <div class="card">
       <div class="top-row">
-        <h1>Acortador <span>DNPlus</span></h1>
-        <span class="pill" id="shortStatus">GUARDADO</span>
+        <h1>Panel <span>DNPlus M3U8</span></h1>
+        <span class="pill" id="shortStatus">LISTO</span>
       </div>
 
       <div class="row">
-        <input type="text" id="targetUrlInput" placeholder="Pega URL (.m3u8, stream directo o enlace de YouTube)" />
+        <input type="text" id="targetUrlInput" placeholder="Pega URL original del stream (.m3u8 o directo)" />
       </div>
 
       <div class="row">
-        <input type="text" id="userInput" placeholder="Usuario / Canal" value="TLNOVELAS" />
-        <input type="text" id="passInput" maxlength="6" placeholder="Clave 6" value="DNP202" />
-        <input type="text" id="codeInput" placeholder="Número" value="1" />
-      </div>
-
-      <div class="row">
-        <select id="formatSelect">
-          <option value="num">Numérico (/1)</option>
-          <option value="m3u8">Nativo / Externo (/1.m3u8)</option>
+        <input type="text" id="userInput" placeholder="Nombre del canal (ej. LAS ESTRELLAS)" value="LAS_ESTRELLAS" />
+        <input type="text" id="logoInput" placeholder="URL del logo (opcional)" />
+        <select id="categorySelect">
+          <option value="Novelas y Variedades">Novelas y Variedades</option>
+          <option value="Cine y Series">Cine y Series</option>
+          <option value="Deportes">Deportes</option>
+          <option value="Documentales">Documentales</option>
+          <option value="Infantiles">Infantiles</option>
+          <option value="Noticias e Internacionales">Noticias e Internacionales</option>
+          <option value="General">General</option>
         </select>
-        <button type="button" class="btn-amber" id="btnRotatePass">Rotar Solo Clave</button>
-        <button type="button" class="btn-sky" id="btnShorten">Acortar</button>
-        <button type="button" id="btnCopyShort">Copiar Corto</button>
-        <button type="button" id="btnCopyOrig">Copiar Original</button>
-        <button type="button" id="btnCopyBoth">Copiar Ambos</button>
       </div>
 
-      <div class="short-out" id="shortResult">http://dnplustv.nd/TLNOVELAS/DNP202/1</div>
+      <div class="row">
+        <select id="fileSelect">
+          <option value="index.m3u8">index.m3u8</option>
+          <option value="playlist.m3u8">playlist.m3u8</option>
+        </select>
+        <button type="button" class="btn-sky" id="btnGenerate">Generar y Guardar</button>
+        <button type="button" id="btnCopyShort">Copiar Enlace</button>
+        <button type="button" id="btnCopyOrig">Copiar Original</button>
+        <button type="button" class="btn-amber" id="btnCopyBoth">Copiar Ambos</button>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn-green" id="btnExportM3u8">⬇ Descargar M3U8</button>
+        <button type="button" class="btn-purple" id="btnExportJson">⬇ Descargar mi_tv.json</button>
+        <button type="button" class="btn-red" id="btnClearSaved">Limpiar guardados</button>
+      </div>
+
+      <div class="short-out" id="shortResult">https://streaming.dnplustv.xy/LAS_ESTRELLAS/index.m3u8</div>
       <div class="saved-strip" id="savedStrip"></div>
     </div>
 
@@ -301,17 +316,16 @@
       </div>
 
       <div class="row">
-        <button type="button" class="btn-green" id="btnPlayTarget">▶ Probar URL / Corto / YT</button>
+        <button type="button" class="btn-green" id="btnPlayTarget">▶ Probar URL / Generado</button>
         <button type="button" id="btnStopPlayer">■ Detener</button>
       </div>
 
       <div class="player-shell">
         <video id="videoPlayer" controls playsinline></video>
-        <iframe id="ytFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="display:none;"></iframe>
         <div class="player-overlay" id="playerOverlay">
           <span class="overlay-badge">DNPLUS PLAYER HD</span>
           <div class="overlay-title" id="overlayTitle">Listo para probar señal</div>
-          <div class="overlay-sub" id="overlaySub">Busca un canal abajo o pega un enlace / YouTube arriba</div>
+          <div class="overlay-sub" id="overlaySub">Busca un canal abajo o pega un enlace .m3u8 arriba</div>
         </div>
       </div>
 
@@ -334,9 +348,9 @@
   </div>
 
   <script>
-    const BASE_ND = 'http://dnplustv.nd';
-    const DRAFT_KEY = 'dnplus_draft_v1';
-    const SHORT_MAP_KEY = 'dnplus_studio_short_map_v1';
+    const BASE_DOMAIN = 'https://streaming.dnplustv.xy';
+    const DRAFT_KEY = 'dnplus_panel_draft_v2';
+    const CHANNELS_KEY = 'dnplus_panel_channels_v2';
     const CATALOG_CACHE_KEY = 'dnplus_catalog_cache_v2';
     const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
     const SOURCES = [
@@ -361,7 +375,7 @@
       pill.className = 'pill' + (mode ? ' ' + mode : '');
     }
 
-    function sanitizeUserFromChannel(name) {
+    function slugifyChannel(name) {
       const clean = (name || 'CANAL')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -369,25 +383,29 @@
         .toUpperCase()
         .replace(/[^A-Z0-9]+/g, '_')
         .replace(/^_+|_+$/g, '');
-      return (clean || 'DNPLUS').slice(0, 20);
+      return (clean || 'CANAL').slice(0, 32);
     }
 
-    function randomPass6() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let out = '';
-      for (let i = 0; i < 6; i++) {
-        out += chars[Math.floor(Math.random() * chars.length)];
+    function buildStreamUrl(channelName, fileName) {
+      const slug = slugifyChannel(channelName);
+      const file = fileName === 'playlist.m3u8' ? 'playlist.m3u8' : 'index.m3u8';
+      return BASE_DOMAIN + '/' + slug + '/' + file;
+    }
+
+    function getSavedChannels() {
+      try {
+        const raw = localStorage.getItem(CHANNELS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
       }
-      return out;
     }
 
-    function buildNdShortUrl(user, pass6, code, format) {
-      const u = encodeURIComponent(sanitizeUserFromChannel(user));
-      const rawPass = (pass6 || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-      const p = encodeURIComponent((rawPass || randomPass6()).slice(0, 6));
-      const num = encodeURIComponent(((code || '1').trim().match(/\d+/) || ['1'])[0]);
-      const suffix = format === 'm3u8' ? '.m3u8' : '';
-      return BASE_ND + '/' + u + '/' + p + '/' + num + suffix;
+    function saveChannels(list) {
+      try {
+        localStorage.setItem(CHANNELS_KEY, JSON.stringify(list));
+      } catch (_) {}
     }
 
     function saveDraftState() {
@@ -395,9 +413,9 @@
         const draft = {
           targetUrl: document.getElementById('targetUrlInput').value,
           user: document.getElementById('userInput').value,
-          pass: document.getElementById('passInput').value,
-          code: document.getElementById('codeInput').value,
-          format: document.getElementById('formatSelect').value,
+          logo: document.getElementById('logoInput').value,
+          category: document.getElementById('categorySelect').value,
+          file: document.getElementById('fileSelect').value,
           shortResult: document.getElementById('shortResult').textContent
         };
         localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -411,114 +429,137 @@
         const d = JSON.parse(raw);
         if (typeof d.targetUrl === 'string') document.getElementById('targetUrlInput').value = d.targetUrl;
         if (typeof d.user === 'string') document.getElementById('userInput').value = d.user;
-        if (typeof d.pass === 'string') document.getElementById('passInput').value = d.pass;
-        if (typeof d.code === 'string') document.getElementById('codeInput').value = d.code;
-        if (typeof d.format === 'string') document.getElementById('formatSelect').value = d.format;
-        if (typeof d.shortResult === 'string' && d.shortResult) {
-          document.getElementById('shortResult').textContent = d.shortResult;
-        }
+        if (typeof d.logo === 'string') document.getElementById('logoInput').value = d.logo;
+        if (typeof d.category === 'string') document.getElementById('categorySelect').value = d.category;
+        if (typeof d.file === 'string') document.getElementById('fileSelect').value = d.file;
       } catch (_) {}
     }
 
     function handleDraftChange() {
-      const u = document.getElementById('userInput').value;
-      const p = document.getElementById('passInput').value;
-      const c = document.getElementById('codeInput').value;
-      const fmt = document.getElementById('formatSelect').value;
-      document.getElementById('shortResult').textContent = buildNdShortUrl(u, p, c, fmt);
+      const name = document.getElementById('userInput').value;
+      const file = document.getElementById('fileSelect').value;
+      document.getElementById('shortResult').textContent = buildStreamUrl(name, file);
       saveDraftState();
-    }
-
-    function loadChannelByNumberOrDraft() {
-      const codeEl = document.getElementById('codeInput');
-      const num = ((codeEl.value || '').trim().match(/\d+/) || [''])[0];
-      if (num) {
-        try {
-          const map = JSON.parse(localStorage.getItem(SHORT_MAP_KEY) || '{}');
-          if (map[num]) {
-            const entry = map[num];
-            if (entry.user) document.getElementById('userInput').value = entry.user;
-            if (entry.pass) document.getElementById('passInput').value = entry.pass;
-            if (entry.url) document.getElementById('targetUrlInput').value = entry.url;
-            if (entry.format) document.getElementById('formatSelect').value = entry.format;
-            setShortStatus('CANAL /' + num);
-          }
-        } catch (_) {}
-      }
-      handleDraftChange();
     }
 
     function renderSavedChannelsStrip() {
       const strip = document.getElementById('savedStrip');
       strip.innerHTML = '';
-      let map = {};
-      try {
-        map = JSON.parse(localStorage.getItem(SHORT_MAP_KEY) || '{}');
-      } catch (_) {}
-      const keys = Object.keys(map).sort(function (a, b) { return Number(a) - Number(b); });
-      if (!keys.length) {
+      const list = getSavedChannels();
+      if (!list.length) {
         strip.classList.remove('has-saved');
         return;
       }
       strip.classList.add('has-saved');
-      keys.forEach(function (num) {
-        const entry = map[num];
+      list.forEach(function (entry) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'saved-chip';
-        btn.textContent = '/' + num + ' • ' + (entry.user || 'CANAL') + ' (' + (entry.pass || '******') + ')';
+        btn.textContent = entry.name + ' • ' + entry.file;
         btn.addEventListener('click', function () {
-          document.getElementById('codeInput').value = num;
-          loadChannelByNumberOrDraft();
+          document.getElementById('userInput').value = entry.name;
+          document.getElementById('targetUrlInput').value = entry.origUrl || '';
+          document.getElementById('logoInput').value = entry.logo || '';
+          document.getElementById('categorySelect').value = entry.category || 'General';
+          document.getElementById('fileSelect').value = entry.file || 'index.m3u8';
+          handleDraftChange();
+          setShortStatus('CARGADO: ' + entry.slug);
         });
         strip.appendChild(btn);
       });
     }
 
-    function rotatePasswordKeepChannelAndNumber() {
-      const userEl = document.getElementById('userInput');
-      const passEl = document.getElementById('passInput');
-      const codeEl = document.getElementById('codeInput');
-      const targetEl = document.getElementById('targetUrlInput');
-      const fmtEl = document.getElementById('formatSelect');
+    function generateAndSaveChannel(nameOverride, origUrlOverride, logoOverride) {
+      const nameEl = document.getElementById('userInput');
+      const urlEl = document.getElementById('targetUrlInput');
+      const logoEl = document.getElementById('logoInput');
+      const catEl = document.getElementById('categorySelect');
+      const fileEl = document.getElementById('fileSelect');
 
-      const num = ((codeEl.value || '1').trim().match(/\d+/) || ['1'])[0];
-      codeEl.value = num;
+      if (nameOverride) nameEl.value = nameOverride;
+      if (origUrlOverride) urlEl.value = origUrlOverride;
+      if (typeof logoOverride === 'string' && logoOverride) logoEl.value = logoOverride;
 
-      let existing = null;
-      try {
-        const map = JSON.parse(localStorage.getItem(SHORT_MAP_KEY) || '{}');
-        existing = map[num] || null;
-      } catch (_) {}
-
-      const activeUser = sanitizeUserFromChannel(userEl.value || (existing && existing.user) || 'CANAL');
-      userEl.value = activeUser;
-
-      if (!targetEl.value.trim() && existing && existing.url) {
-        targetEl.value = existing.url;
+      const displayName = (nameEl.value || '').trim();
+      if (!displayName) {
+        setShortStatus('FALTA NOMBRE');
+        return;
       }
 
-      const newPass = randomPass6();
-      passEl.value = newPass;
+      const slug = slugifyChannel(displayName);
+      const file = fileEl.value === 'playlist.m3u8' ? 'playlist.m3u8' : 'index.m3u8';
+      const generatedUrl = buildStreamUrl(displayName, file);
+      const origUrl = urlEl.value.trim();
 
-      const shortUrl = buildNdShortUrl(activeUser, newPass, num, fmtEl.value);
-      document.getElementById('shortResult').textContent = shortUrl;
+      document.getElementById('shortResult').textContent = generatedUrl;
 
-      try {
-        const map = JSON.parse(localStorage.getItem(SHORT_MAP_KEY) || '{}');
-        map[num] = {
-          url: targetEl.value.trim() || (existing ? existing.url : ''),
-          user: activeUser,
-          pass: newPass,
-          format: fmtEl.value,
-          updatedAt: Date.now()
-        };
-        localStorage.setItem(SHORT_MAP_KEY, JSON.stringify(map));
-      } catch (_) {}
+      const list = getSavedChannels();
+      const idx = list.findIndex(function (item) { return item.slug === slug; });
+      const record = {
+        name: displayName,
+        slug: slug,
+        category: catEl.value || 'General',
+        logo: logoEl.value.trim(),
+        file: file,
+        url: generatedUrl,
+        origUrl: origUrl,
+        updatedAt: Date.now()
+      };
 
+      if (idx >= 0) list[idx] = record;
+      else list.push(record);
+
+      saveChannels(list);
       saveDraftState();
       renderSavedChannelsStrip();
-      setShortStatus('CLAVE NUEVA /' + num);
+      setShortStatus('GUARDADO: ' + slug);
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }, 150);
+    }
+
+    function exportM3u8() {
+      const list = getSavedChannels();
+      if (!list.length) {
+        setShortStatus('SIN CANALES');
+        return;
+      }
+      const file = document.getElementById('fileSelect').value === 'playlist.m3u8' ? 'playlist.m3u8' : 'index.m3u8';
+      const lines = ['#EXTM3U'];
+      list.forEach(function (ch) {
+        lines.push('#EXTINF:-1 tvg-logo="' + (ch.logo || '') + '" group-title="' + (ch.category || 'General') + '",' + ch.name);
+        lines.push(buildStreamUrl(ch.name, ch.file || file));
+      });
+      downloadFile(file, lines.join('\n') + '\n', 'application/x-mpegURL;charset=utf-8');
+      setShortStatus('EXPORTADO ' + file);
+    }
+
+    function exportJson() {
+      const list = getSavedChannels();
+      if (!list.length) {
+        setShortStatus('SIN CANALES');
+        return;
+      }
+      const jsonArr = list.map(function (ch) {
+        return {
+          name: ch.name,
+          logo: ch.logo || '',
+          category: ch.category || 'General',
+          url: buildStreamUrl(ch.name, ch.file || 'index.m3u8')
+        };
+      });
+      downloadFile('mi_tv.json', JSON.stringify(jsonArr, null, 2), 'application/json;charset=utf-8');
+      setShortStatus('EXPORTADO mi_tv.json');
     }
 
     function copyTextSafe(text, statusLabel) {
@@ -536,81 +577,14 @@
       setShortStatus(statusLabel);
     }
 
-    function extractYouTubeId(url) {
-      const m = (url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|live\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
-      return m ? m[1] : '';
-    }
-
-    function createShortLink(channelNameOverride) {
-      const target = document.getElementById('targetUrlInput').value.trim();
-      if (!target) {
-        setShortStatus('FALTA URL');
-        return;
-      }
-
-      const userInputEl = document.getElementById('userInput');
-      if (channelNameOverride) {
-        userInputEl.value = sanitizeUserFromChannel(channelNameOverride);
-      }
-
-      const passEl = document.getElementById('passInput');
-      const cleanPass = (passEl.value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
-      passEl.value = cleanPass.length === 6 ? cleanPass : randomPass6();
-
-      const codeEl = document.getElementById('codeInput');
-      const num = ((codeEl.value || '1').trim().match(/\d+/) || ['1'])[0];
-      codeEl.value = num;
-
-      const fmt = document.getElementById('formatSelect').value;
-      const ytId = extractYouTubeId(target);
-      const activeUser = sanitizeUserFromChannel(userInputEl.value);
-      userInputEl.value = activeUser;
-
-      try {
-        const map = JSON.parse(localStorage.getItem(SHORT_MAP_KEY) || '{}');
-        map[num] = {
-          url: target,
-          user: activeUser,
-          pass: passEl.value,
-          format: fmt,
-          type: ytId ? 'youtube' : 'stream',
-          ytId: ytId || undefined,
-          updatedAt: Date.now()
-        };
-        localStorage.setItem(SHORT_MAP_KEY, JSON.stringify(map));
-      } catch (_) {}
-
-      const shortUrl = buildNdShortUrl(activeUser, passEl.value, num, fmt);
-      document.getElementById('shortResult').textContent = shortUrl;
-      saveDraftState();
-      renderSavedChannelsStrip();
-      setShortStatus(ytId ? 'YT EN /' + num : 'GUARDADO /' + num);
-    }
-
-    async function resolveShortEntry(rawUrl) {
+    function resolveGeneratedToOriginal(rawUrl) {
       const clean = (rawUrl || '').trim();
-      const ytDirect = extractYouTubeId(clean);
-      if (ytDirect) return { url: clean, ytId: ytDirect };
-
-      const match = clean.match(/dnplustv\.nd\/[^/]+\/[^/]+\/(\d+)(?:\.m3u8)?(?:$|[?#])/i)
-        || clean.match(/(?:[?&]c=|\/live\/[^/]+\/[^/]+\/|\/)(\d+)(?:\.m3u8)?(?:$|[?#])/i);
-
-      if (!match || !/dnplustv\.nd|megapro-336|dnplustv\.github\.io\/C5/i.test(clean)) {
-        return { url: clean, ytId: '' };
-      }
-
-      const code = match[1];
-      try {
-        const map = JSON.parse(localStorage.getItem(SHORT_MAP_KEY) || '{}');
-        if (map[code] && map[code].url) {
-          return {
-            url: map[code].url,
-            ytId: map[code].ytId || extractYouTubeId(map[code].url)
-          };
-        }
-      } catch (_) {}
-
-      return { url: clean, ytId: '' };
+      const match = clean.match(/streaming\.dnplustv\.xy\/([^/]+)\/(?:index|playlist)\.m3u8/i);
+      if (!match) return clean;
+      const slug = match[1].toUpperCase();
+      const found = getSavedChannels().find(function (c) { return c.slug === slug; });
+      if (found && found.origUrl) return found.origUrl;
+      return clean;
     }
 
     function setOverlay(visible, title, sub) {
@@ -623,7 +597,6 @@
 
     function stopPlayer() {
       const video = document.getElementById('videoPlayer');
-      const ytFrame = document.getElementById('ytFrame');
       if (hls) {
         hls.destroy();
         hls = null;
@@ -631,13 +604,8 @@
       video.pause();
       video.removeAttribute('src');
       video.load();
-      video.style.display = 'block';
-
-      ytFrame.src = '';
-      ytFrame.style.display = 'none';
-
       setPlayerPill('DETENIDO', '');
-      setOverlay(true, 'Reproductor detenido', 'Selecciona un servidor abajo o pega un enlace / YouTube');
+      setOverlay(true, 'Reproductor detenido', 'Selecciona un servidor abajo o pega un enlace .m3u8');
     }
 
     function setBadgeState(badgeEl, cls, text) {
@@ -646,28 +614,15 @@
       badgeEl.textContent = text;
     }
 
-    async function playUrlDirect(url, labelText, badgeEl) {
+    function playUrlDirect(url, labelText, badgeEl) {
       const video = document.getElementById('videoPlayer');
-      const ytFrame = document.getElementById('ytFrame');
       stopPlayer();
 
-      document.getElementById('playerInfo').textContent = 'Probando: ' + (labelText || url);
+      const finalUrl = resolveGeneratedToOriginal(url);
+      document.getElementById('playerInfo').textContent = 'Probando: ' + (labelText || finalUrl);
       setPlayerPill('CONECTANDO...', '');
       setOverlay(true, 'Conectando señal...', labelText || 'Verificando reproducción');
       setBadgeState(badgeEl, 'checking', 'PROBANDO...');
-
-      const resolved = await resolveShortEntry(url);
-      const finalUrl = resolved.url;
-
-      if (resolved.ytId) {
-        video.style.display = 'none';
-        ytFrame.style.display = 'block';
-        ytFrame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(resolved.ytId) + '?autoplay=1&playsinline=1';
-        setPlayerPill('● YOUTUBE LISTO', 'live');
-        setOverlay(false);
-        setBadgeState(badgeEl, 'ok', '● FUNCIONA (YT)');
-        return;
-      }
 
       if (window.location.protocol === 'https:' && finalUrl.startsWith('http://')) {
         setPlayerPill('HTTP BLOQUEADO EN HTTPS', 'err');
@@ -726,18 +681,22 @@
       const list = [];
       let currentName = '';
       let currentGroup = '';
+      let currentLogo = '';
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i].trim();
         if (!line) continue;
         if (line.startsWith('#EXTINF:')) {
           const grpMatch = line.match(/group-title="([^"]*)"/i);
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
           currentGroup = grpMatch ? grpMatch[1] : '';
+          currentLogo = logoMatch ? logoMatch[1] : '';
           const commaIdx = line.lastIndexOf(',');
           currentName = commaIdx >= 0 ? line.slice(commaIdx + 1).trim() : 'Canal';
         } else if (!line.startsWith('#')) {
-          list.push({ name: currentName || 'Canal', group: currentGroup, url: line });
+          list.push({ name: currentName || 'Canal', group: currentGroup, logo: currentLogo, url: line });
           currentName = '';
           currentGroup = '';
+          currentLogo = '';
         }
       }
       return list;
@@ -759,9 +718,10 @@
         const cleanTitle = item.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || item.name;
         const key = normalizeMatchText(cleanTitle) || item.url;
         if (!groupsMap.has(key)) {
-          groupsMap.set(key, { name: item.name, group: item.group || '', servers: [] });
+          groupsMap.set(key, { name: item.name, group: item.group || '', logo: item.logo || '', servers: [] });
         }
         const entry = groupsMap.get(key);
+        if (!entry.logo && item.logo) entry.logo = item.logo;
         if (!entry.servers.some(function (s) { return s.url === item.url; })) {
           entry.servers.push({ label: 'Servidor ' + (entry.servers.length + 1), url: item.url });
         }
@@ -834,7 +794,6 @@
 
     async function checkStreamAlive(url) {
       if (!url) return { state: 'fail', label: '● NO FUNCIONA' };
-      if (extractYouTubeId(url)) return { state: 'ok', label: '● FUNCIONA (YT)' };
       if (window.location.protocol === 'https:' && url.startsWith('http://')) {
         return { state: 'fail', label: '● SOLO APP (HTTP)' };
       }
@@ -936,8 +895,9 @@
           playBtn.className = 'btn-green';
           playBtn.textContent = '▶ Probar';
           playBtn.addEventListener('click', function () {
-            document.getElementById('userInput').value = sanitizeUserFromChannel(group.name);
+            document.getElementById('userInput').value = group.name;
             document.getElementById('targetUrlInput').value = srv.url;
+            if (group.logo) document.getElementById('logoInput').value = group.logo;
             handleDraftChange();
             playUrlDirect(srv.url, group.name + ' (' + srv.label + ')', badge);
           });
@@ -949,18 +909,17 @@
             verifyServerItem({ url: srv.url, badgeEl: badge });
           });
 
-          const shortBtn = document.createElement('button');
-          shortBtn.type = 'button';
-          shortBtn.className = 'btn-sky';
-          shortBtn.textContent = 'Acortar';
-          shortBtn.addEventListener('click', function () {
-            document.getElementById('targetUrlInput').value = srv.url;
-            createShortLink(group.name);
+          const genBtn = document.createElement('button');
+          genBtn.type = 'button';
+          genBtn.className = 'btn-sky';
+          genBtn.textContent = 'Generar enlace';
+          genBtn.addEventListener('click', function () {
+            generateAndSaveChannel(group.name, srv.url, group.logo || '');
           });
 
           actions.appendChild(playBtn);
           actions.appendChild(checkBtn);
-          actions.appendChild(shortBtn);
+          actions.appendChild(genBtn);
 
           srvRow.appendChild(srvTop);
           srvRow.appendChild(urlDiv);
@@ -991,14 +950,15 @@
 
     document.getElementById('targetUrlInput').addEventListener('input', handleDraftChange);
     document.getElementById('userInput').addEventListener('input', handleDraftChange);
-    document.getElementById('passInput').addEventListener('input', handleDraftChange);
-    document.getElementById('codeInput').addEventListener('input', loadChannelByNumberOrDraft);
-    document.getElementById('formatSelect').addEventListener('change', handleDraftChange);
+    document.getElementById('logoInput').addEventListener('input', saveDraftState);
+    document.getElementById('categorySelect').addEventListener('change', saveDraftState);
+    document.getElementById('fileSelect').addEventListener('change', handleDraftChange);
 
-    document.getElementById('btnRotatePass').addEventListener('click', rotatePasswordKeepChannelAndNumber);
-    document.getElementById('btnShorten').addEventListener('click', function () { createShortLink(); });
+    document.getElementById('btnGenerate').addEventListener('click', function () {
+      generateAndSaveChannel();
+    });
     document.getElementById('btnCopyShort').addEventListener('click', function () {
-      copyTextSafe(document.getElementById('shortResult').textContent.trim(), 'CORTO COPIADO');
+      copyTextSafe(document.getElementById('shortResult').textContent.trim(), 'ENLACE COPIADO');
     });
     document.getElementById('btnCopyOrig').addEventListener('click', function () {
       const orig = document.getElementById('targetUrlInput').value.trim();
@@ -1007,15 +967,22 @@
     });
     document.getElementById('btnCopyBoth').addEventListener('click', function () {
       const orig = document.getElementById('targetUrlInput').value.trim();
-      const shortUrl = document.getElementById('shortResult').textContent.trim();
-      if (!orig && !shortUrl) return;
-      copyTextSafe('Original: ' + orig + '\nCorto: ' + shortUrl, 'AMBOS COPIADOS');
+      const genUrl = document.getElementById('shortResult').textContent.trim();
+      if (!orig && !genUrl) return;
+      copyTextSafe('Original: ' + orig + '\nDNPlus: ' + genUrl, 'AMBOS COPIADOS');
+    });
+    document.getElementById('btnExportM3u8').addEventListener('click', exportM3u8);
+    document.getElementById('btnExportJson').addEventListener('click', exportJson);
+    document.getElementById('btnClearSaved').addEventListener('click', function () {
+      saveChannels([]);
+      renderSavedChannelsStrip();
+      setShortStatus('LISTA LIMPIA');
     });
 
     document.getElementById('btnPlayTarget').addEventListener('click', function () {
       const inputVal = document.getElementById('targetUrlInput').value.trim();
-      const shortVal = document.getElementById('shortResult').textContent.trim();
-      const chosen = inputVal || shortVal;
+      const genVal = document.getElementById('shortResult').textContent.trim();
+      const chosen = inputVal || genVal;
       if (!chosen) return;
       playUrlDirect(chosen, chosen);
     });
