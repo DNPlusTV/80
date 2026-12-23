@@ -84,6 +84,25 @@
       color: #e2e8f0;
       cursor: pointer;
     }
+    .sync-badge {
+      position: absolute;
+      left: 16px;
+      top: 18px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      cursor: pointer;
+    }
+    .sync-badge.synced {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #4ade80;
+    }
 
     /* HERO BANNER CAROUSEL */
     .hero-wrap {
@@ -332,6 +351,58 @@
       text-overflow: ellipsis;
     }
 
+    /* TV CHANNELS: Square logos, rounded corners, grey border */
+    .tv-card {
+      flex: 0 0 108px;
+      scroll-snap-align: start;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      background: transparent;
+      border: 0;
+      padding: 0;
+    }
+    .tv-logo-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      background: #111827;
+      border: 2px solid #6b7280;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .tv-card:hover .tv-logo-box,
+    .tv-card:focus-visible .tv-logo-box {
+      transform: scale(1.06);
+      border-color: #ffffff;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.65);
+    }
+    .tv-card:focus-visible {
+      outline: none;
+    }
+    .tv-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .tv-name {
+      margin-top: 6px;
+      width: 100%;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     /* BOTTOM NAV (Mobile style) */
     .bottom-nav {
       position: fixed;
@@ -382,7 +453,7 @@
       border: 1.5px solid #ffffff;
     }
 
-    /* TV / WIDE SCREEN MODE (matches second reference image) */
+    /* TV / WIDE SCREEN MODE */
     @media (min-width: 860px) {
       body {
         padding-bottom: 24px;
@@ -428,6 +499,12 @@
       .row-title {
         font-size: 1.1rem;
       }
+      .tv-card {
+        flex: 0 0 132px;
+      }
+      .tv-name {
+        font-size: 0.82rem;
+      }
       .media-card {
         flex: 0 0 230px;
       }
@@ -440,7 +517,7 @@
       }
     }
 
-    /* TEMPORARY FULLSCREEN PLAYER MODAL (until user shares player design) */
+    /* TEMPORARY FULLSCREEN PLAYER MODAL */
     .player-modal {
       display: none;
       position: fixed;
@@ -498,6 +575,7 @@
 </head>
 <body>
   <header class="top-header">
+    <button type="button" class="sync-badge" id="btnSyncStatus" title="Sincronizar con panel">Sync</button>
     <a class="brand-logo" href="#" onclick="resetHome(); return false;">
       <svg class="brand-arc" viewBox="0 0 100 30" fill="none">
         <path d="M6 26 C26 4, 74 4, 94 26" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
@@ -540,7 +618,6 @@
     </button>
   </nav>
 
-  <!-- Reproductor temporal hasta que me pases tu diseño de pantalla de reproducción -->
   <div class="player-modal" id="playerModal">
     <div class="player-topbar">
       <span class="player-title" id="playerTitle">Reproduciendo...</span>
@@ -552,6 +629,8 @@
   <script>
     const RECIBIDOS_VIEWER_KEY = "dnplus_filme_recibidos_v1";
     const ENVIO_BRIDGE_KEY = "dnplus_filme_envio_bridge_v1";
+    const PANEL_CHANNELS_KEY = "dnplus_panel_channels_v2";
+    const CANAL_SYNC_NAME = "dnplus_filme_canal_v1";
 
     const URLS_CATALOGO_REMOTO = [
       "./Filme.json",
@@ -588,6 +667,17 @@
     let slideTimer = null;
     let hls = null;
 
+    const filmeChannel = (typeof BroadcastChannel !== "undefined")
+      ? new BroadcastChannel(CANAL_SYNC_NAME)
+      : null;
+
+    function marcarSyncOk(label) {
+      const btn = document.getElementById("btnSyncStatus");
+      if (!btn) return;
+      btn.textContent = label || "Sync ✓";
+      btn.classList.add("synced");
+    }
+
     function normalizarImagen(raw) {
       const val = String(raw || "").trim();
       if (!val) return "https://i.imgur.com/XR4Qq5x.jpeg";
@@ -600,7 +690,7 @@
       const titulo = raw.titulo || raw.name || "";
       if (!titulo) return null;
       const cat = String(raw.cat || raw.category || raw.group || "general").trim().toLowerCase();
-      const url = raw.url || (Array.isArray(raw.episodios) && raw.episodios[0] ? raw.episodios[0].url : "");
+      const url = raw.url || raw.origUrl || raw.shortUrl || (Array.isArray(raw.episodios) && raw.episodios[0] ? raw.episodios[0].url : "");
       return {
         titulo,
         cat,
@@ -631,6 +721,64 @@
       try {
         localStorage.setItem(RECIBIDOS_VIEWER_KEY, JSON.stringify(catalogo));
       } catch (_) {}
+    }
+
+    function extraerListaDesdePayload(payload) {
+      if (!payload) return [];
+      if (Array.isArray(payload)) return payload;
+      if (Array.isArray(payload.items)) return payload.items;
+      if (Array.isArray(payload.data)) return payload.data;
+      if (payload.item) return [payload.item];
+      return [];
+    }
+
+    function aplicarPayloadPanel(payload) {
+      const entrantes = extraerListaDesdePayload(payload).map(normalizarItem).filter(Boolean);
+      if (!entrantes.length) return false;
+
+      const base = leerLocal();
+      const map = new Map();
+      base.forEach((it) => map.set(it.titulo.toLowerCase(), it));
+      entrantes.forEach((it) => map.set(it.titulo.toLowerCase(), it));
+
+      guardarListaLocal(Array.from(map.values()));
+      renderHero();
+      renderRows();
+      marcarSyncOk("Sync ✓");
+      return true;
+    }
+
+    function sincronizarDesdeBridge() {
+      let aplicado = false;
+      try {
+        const rawBridge = localStorage.getItem(ENVIO_BRIDGE_KEY);
+        if (rawBridge) {
+          aplicado = aplicarPayloadPanel(JSON.parse(rawBridge)) || aplicado;
+        }
+      } catch (_) {}
+
+      try {
+        const rawPanel = localStorage.getItem(PANEL_CHANNELS_KEY);
+        if (rawPanel) {
+          const arr = JSON.parse(rawPanel);
+          if (Array.isArray(arr) && arr.length) {
+            const mapped = arr.map((ch) => ({
+              titulo: ch.name || ch.titulo,
+              cat: ch.category || ch.cat || "en vivo",
+              img: ch.logo || ch.img || "",
+              url: ch.origUrl || ch.url || "",
+              descripcion: "Sincronizado desde Panel DNPlus"
+            }));
+            aplicado = aplicarPayloadPanel({ items: mapped }) || aplicado;
+          }
+        }
+      } catch (_) {}
+
+      if (!aplicado) {
+        catalogo = leerLocal();
+        renderHero();
+        renderRows();
+      }
     }
 
     function renderHubs() {
@@ -708,6 +856,11 @@
       });
     }
 
+    function esCanalTv(it) {
+      const cat = String(it.cat || "").toLowerCase();
+      return /vivo|tv|canal|deporte|noticia|live/.test(cat);
+    }
+
     function renderRows() {
       const container = document.getElementById("rowsContainer");
       const items = filtrarItems();
@@ -718,24 +871,43 @@
         return;
       }
 
-      const grupos = new Map();
-      items.forEach((it) => {
-        const key = (it.cat || "recomendaciones").toUpperCase();
-        if (!grupos.has(key)) grupos.set(key, []);
-        grupos.get(key).push(it);
-      });
+      const tvItems = items.filter(esCanalTv);
+      const movieItems = items.filter((it) => !esCanalTv(it));
 
-      const firstTitle = hubActivo === "todas" ? "Recomendaciones para ti" : hubActivo.toUpperCase();
-      let isFirst = true;
+      if (tvItems.length) {
+        const secTv = document.createElement("section");
+        secTv.className = "row-section";
+        secTv.innerHTML = `<h2 class="row-title">Todos los TV</h2><div class="row-scroll"></div>`;
+        const scrollTv = secTv.querySelector(".row-scroll");
 
-      grupos.forEach((list, key) => {
-        const sec = document.createElement("section");
-        sec.className = "row-section";
-        sec.innerHTML = `<h2 class="row-title">${isFirst ? firstTitle : key}</h2><div class="row-scroll"></div>`;
-        isFirst = false;
+        tvItems.forEach((it) => {
+          const card = document.createElement("div");
+          card.className = "tv-card";
+          card.tabIndex = 0;
+          card.innerHTML = `
+            <div class="tv-logo-box">
+              <img src="${normalizarImagen(it.img)}" alt="${it.titulo}" loading="lazy" />
+            </div>
+            <div class="tv-name">${it.titulo}</div>
+          `;
+          card.onclick = () => openPlayer(it);
+          card.onkeydown = (e) => {
+            if (e.key === "Enter") openPlayer(it);
+          };
+          scrollTv.appendChild(card);
+        });
 
-        const scroll = sec.querySelector(".row-scroll");
-        list.forEach((it) => {
+        container.appendChild(secTv);
+      }
+
+      if (movieItems.length) {
+        const secMovies = document.createElement("section");
+        secMovies.className = "row-section";
+        const tituloMovies = hubActivo === "todas" ? "Todas las Películas" : hubActivo.toUpperCase();
+        secMovies.innerHTML = `<h2 class="row-title">${tituloMovies}</h2><div class="row-scroll"></div>`;
+        const scrollMovies = secMovies.querySelector(".row-scroll");
+
+        movieItems.forEach((it) => {
           const card = document.createElement("div");
           card.className = "media-card";
           card.tabIndex = 0;
@@ -750,11 +922,11 @@
           card.onkeydown = (e) => {
             if (e.key === "Enter") openPlayer(it);
           };
-          scroll.appendChild(card);
+          scrollMovies.appendChild(card);
         });
 
-        container.appendChild(sec);
-      });
+        container.appendChild(secMovies);
+      }
     }
 
     function openPlayer(item) {
@@ -829,6 +1001,10 @@
       }
     }
 
+    document.getElementById("btnSyncStatus").onclick = () => {
+      sincronizarDesdeBridge();
+      cargarCatalogosRemotos();
+    };
     document.getElementById("btnToggleSearch").onclick = () => {
       const p = document.getElementById("searchPanel");
       p.classList.toggle("open");
@@ -848,11 +1024,26 @@
     document.getElementById("searchInput").oninput = renderRows;
     document.getElementById("btnClosePlayer").onclick = closePlayer;
 
+    if (filmeChannel) {
+      filmeChannel.onmessage = (ev) => {
+        if (ev && ev.data) aplicarPayloadPanel(ev.data);
+      };
+    }
+
+    window.addEventListener("message", (ev) => {
+      if (!ev || !ev.data) return;
+      let payload = ev.data;
+      if (typeof payload === "string") {
+        try { payload = JSON.parse(payload); } catch (_) { return; }
+      }
+      if (payload && (payload.type === "DNPLUS_FILME_SYNC" || payload.items || payload.item || payload.data)) {
+        aplicarPayloadPanel(payload);
+      }
+    });
+
     window.addEventListener("storage", (e) => {
-      if (e.key === RECIBIDOS_VIEWER_KEY || e.key === ENVIO_BRIDGE_KEY) {
-        catalogo = leerLocal();
-        renderHero();
-        renderRows();
+      if (e.key === RECIBIDOS_VIEWER_KEY || e.key === ENVIO_BRIDGE_KEY || e.key === PANEL_CHANNELS_KEY) {
+        sincronizarDesdeBridge();
       }
     });
 
@@ -860,6 +1051,7 @@
     renderHubs();
     renderHero();
     renderRows();
+    sincronizarDesdeBridge();
     cargarCatalogosRemotos();
   </script>
 </body>
