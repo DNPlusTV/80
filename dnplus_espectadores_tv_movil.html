@@ -10,19 +10,14 @@
       --bg: #080b18;
       --bg-grad: radial-gradient(circle at 50% 0%, #1a2140 0%, #090d1b 52%, #050811 100%);
       --card-bg: #13192b;
-      --hub-grad: linear-gradient(180deg, #273252 0%, #151c33 100%);
       --border: rgba(255, 255, 255, 0.14);
-      --border-focus: #ffffff;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #0072d2;
       --cyan: #38bdf8;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       margin: 0;
@@ -35,9 +30,7 @@
       overflow-x: hidden;
     }
 
-    body {
-      padding-bottom: 78px;
-    }
+    body { padding-bottom: 78px; }
 
     /* TOP BAR */
     .top-header {
@@ -56,204 +49,94 @@
       text-decoration: none;
       color: #ffffff;
     }
-    .brand-arc {
-      width: 68px;
-      height: 18px;
-      margin-bottom: -8px;
-    }
-    .brand-text {
-      font-size: 1.55rem;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-    }
-    .brand-text span {
-      color: var(--cyan);
-      font-weight: 800;
-    }
-    .mode-badge {
+    .brand-arc { width: 68px; height: 18px; margin-bottom: -8px; }
+    .brand-text { font-size: 1.55rem; font-weight: 900; letter-spacing: -0.5px; }
+    .brand-text span { color: var(--cyan); font-weight: 800; }
+
+    .sync-badge, .mode-badge {
       position: absolute;
-      right: 16px;
       top: 18px;
       font-size: 0.68rem;
       font-weight: 800;
-      letter-spacing: 0.4px;
       padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border);
-      color: #e2e8f0;
       cursor: pointer;
     }
     .sync-badge {
-      position: absolute;
       left: 16px;
-      top: 18px;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      padding: 4px 10px;
-      border-radius: 999px;
       background: rgba(56, 189, 248, 0.14);
       border: 1px solid rgba(56, 189, 248, 0.4);
       color: #bae6fd;
-      cursor: pointer;
     }
     .sync-badge.synced {
       background: rgba(34, 197, 94, 0.18);
       border-color: rgba(34, 197, 94, 0.45);
       color: #4ade80;
     }
-
-    /* HERO BANNER CAROUSEL */
-    .hero-wrap {
-      position: relative;
-      padding: 6px 14px 12px;
-      max-width: 1440px;
-      margin: 0 auto;
-    }
-    .hero-carousel {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      max-height: 230px;
-      border-radius: 4px;
-      overflow: hidden;
-      background: #0f1526;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
-    }
-    .hero-slide {
-      display: none;
-      width: 100%;
-      height: 100%;
-      position: relative;
-      cursor: pointer;
-    }
-    .hero-slide.active {
-      display: block;
-    }
-    .hero-slide img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .hero-overlay {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, rgba(8, 11, 24, 0.88) 0%, rgba(8, 11, 24, 0.25) 55%, rgba(8, 11, 24, 0.1) 100%),
-                  linear-gradient(180deg, transparent 55%, rgba(8, 11, 24, 0.92) 100%);
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      padding: 18px 20px;
-    }
-    .hero-tag {
-      display: inline-block;
-      width: fit-content;
-      font-size: 0.68rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--cyan);
-      margin-bottom: 4px;
-    }
-    .hero-title {
-      margin: 0;
-      font-size: 1.35rem;
-      font-weight: 900;
-      letter-spacing: 0.3px;
-      text-transform: uppercase;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
-    }
-    .hero-sub {
-      margin-top: 4px;
-      font-size: 0.82rem;
-      color: #cbd5e1;
-      font-weight: 600;
-    }
-    .hero-dots {
-      position: absolute;
+    .mode-badge {
       right: 16px;
-      bottom: 12px;
-      display: flex;
-      gap: 6px;
-      z-index: 5;
-    }
-    .hero-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      border: 0;
-      padding: 0;
-      background: rgba(255, 255, 255, 0.35);
-      cursor: pointer;
-    }
-    .hero-dot.active {
-      width: 18px;
-      background: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
     }
 
-    /* HUB / CATEGORY TILES */
-    .hubs-wrap {
-      padding: 4px 14px 14px;
+    /* TOP TABS: OCULTAS EN CELULAR, VISIBLES EN PANTALLA GRANDE / TV */
+    .top-tabs-wrap {
+      display: none;
       max-width: 1440px;
-      margin: 0 auto;
-    }
-    .hubs-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
-    }
-    .hub-tile {
-      aspect-ratio: 1 / 1;
-      border-radius: 6px;
-      background: var(--hub-grad);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55);
-      color: #ffffff;
-      display: flex;
-      flex-direction: column;
+      margin: 4px auto 8px;
+      padding: 0 28px;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      padding: 6px;
-      cursor: pointer;
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      gap: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .hub-tile:hover,
-    .hub-tile:focus-visible,
-    .hub-tile.active {
-      transform: scale(1.04);
-      border: 2px solid var(--border-focus);
-      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.72);
-      outline: none;
-    }
-    .hub-tile-title {
-      font-size: 0.7rem;
+    .top-tab-btn {
+      background: none;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      color: #94a3b8;
+      font-size: 0.86rem;
       font-weight: 900;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.6px;
       text-transform: uppercase;
-      line-height: 1.15;
+      padding: 10px 6px;
+      cursor: pointer;
     }
-    .hub-tile-sub {
-      font-size: 0.55rem;
-      font-weight: 700;
-      color: #93c5fd;
-      margin-top: 2px;
-      text-transform: uppercase;
+    .top-tab-btn.active, .top-tab-btn:hover {
+      color: #ffffff;
+      border-bottom-color: var(--cyan);
+    }
+    @media (min-width: 860px) {
+      .top-tabs-wrap { display: flex; }
+      body { padding-bottom: 24px; }
+      .bottom-nav { display: none !important; }
     }
 
-    /* SEARCH BAR */
-    .search-panel {
-      display: none;
+    /* FILTERS: CATEGORÍA (IZQUIERDA) + SUBCATEGORÍA (COSTADO) */
+    .filters-bar {
       max-width: 1440px;
-      margin: 0 auto 10px;
+      margin: 6px auto 12px;
       padding: 0 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
-    .search-panel.open {
-      display: block;
+    .filter-select {
+      width: 100%;
+      background: rgba(19, 25, 43, 0.96);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      outline: none;
     }
+
+    /* SEARCH */
+    .search-panel { display: none; max-width: 1440px; margin: 0 auto 10px; padding: 0 14px; }
+    .search-panel.open { display: block; }
     .search-input {
       width: 100%;
       background: rgba(19, 25, 43, 0.96);
@@ -264,97 +147,29 @@
       font-size: 0.95rem;
       outline: none;
     }
-    .search-input:focus {
-      border-color: var(--cyan);
-    }
 
-    /* CONTENT ROWS */
-    .rows-container {
-      max-width: 1440px;
-      margin: 0 auto;
-      padding: 2px 14px 24px;
-    }
+    /* SECTIONS SEPARADAS */
+    .rows-container { max-width: 1440px; margin: 0 auto; padding: 4px 14px 24px; }
     .row-section {
-      margin-bottom: 18px;
+      margin-bottom: 20px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
-    .row-title {
-      margin: 0 0 10px;
-      font-size: 0.98rem;
-      font-weight: 800;
-      color: #f1f5f9;
-      letter-spacing: 0.2px;
-    }
+    .row-title { margin: 0 0 10px; font-size: 1rem; font-weight: 900; color: #f8fafc; }
     .row-scroll {
       display: flex;
       gap: 10px;
       overflow-x: auto;
       scroll-behavior: smooth;
-      scroll-snap-type: x proximity;
-      -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
       padding: 4px 2px 8px;
     }
-    .row-scroll::-webkit-scrollbar {
-      display: none;
-    }
+    .row-scroll::-webkit-scrollbar { display: none; }
 
-    /* MEDIA CARDS */
-    .media-card {
-      flex: 0 0 112px;
-      scroll-snap-align: start;
-      cursor: pointer;
-      border-radius: 4px;
-      overflow: hidden;
-      background: var(--card-bg);
-      border: 2px solid transparent;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
-      transition: transform 0.18s ease, border-color 0.18s ease;
-    }
-    .media-card:hover,
-    .media-card:focus-visible {
-      transform: scale(1.05);
-      border-color: #ffffff;
-      outline: none;
-    }
-    .media-thumb {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 2 / 3;
-      background: #0f172a;
-      overflow: hidden;
-    }
-    .media-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .media-badge {
-      position: absolute;
-      left: 6px;
-      bottom: 6px;
-      font-size: 0.6rem;
-      font-weight: 900;
-      padding: 2px 6px;
-      border-radius: 3px;
-      background: rgba(8, 11, 24, 0.85);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-    }
-    .media-name {
-      padding: 6px 7px 7px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: #e2e8f0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* TV CHANNELS: Square logos, rounded corners, grey border */
+    /* TV CARDS: MISMO TAMAÑO CUADRADO 1:1 */
     .tv-card {
-      flex: 0 0 108px;
-      scroll-snap-align: start;
+      flex: 0 0 104px;
+      width: 104px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
@@ -365,8 +180,8 @@
       padding: 0;
     }
     .tv-logo-box {
-      width: 100%;
-      aspect-ratio: 1 / 1;
+      width: 104px;
+      height: 104px;
       border-radius: 12px;
       background: #111827;
       border: 2px solid #6b7280;
@@ -375,23 +190,8 @@
       align-items: center;
       justify-content: center;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
-    .tv-card:hover .tv-logo-box,
-    .tv-card:focus-visible .tv-logo-box {
-      transform: scale(1.06);
-      border-color: #ffffff;
-      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.65);
-    }
-    .tv-card:focus-visible {
-      outline: none;
-    }
-    .tv-logo-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .tv-logo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .tv-name {
       margin-top: 6px;
       width: 100%;
@@ -403,15 +203,45 @@
       text-overflow: ellipsis;
     }
 
-    /* BOTTOM NAV */
+    /* SERIES & VOD CARDS */
+    .media-card {
+      flex: 0 0 116px;
+      width: 116px;
+      cursor: pointer;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--card-bg);
+      border: 2px solid transparent;
+    }
+    .media-thumb { position: relative; width: 100%; aspect-ratio: 2 / 3; background: #0f172a; overflow: hidden; }
+    .media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .media-badge {
+      position: absolute;
+      left: 6px;
+      bottom: 6px;
+      font-size: 0.58rem;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(8, 11, 24, 0.88);
+      color: #ffffff;
+    }
+    .media-name {
+      padding: 6px 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* BOTTOM NAV (Móvil) */
     .bottom-nav {
       position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      left: 0; right: 0; bottom: 0;
       height: 60px;
       background: rgba(8, 11, 24, 0.96);
-      backdrop-filter: blur(10px);
       border-top: 1px solid rgba(255, 255, 255, 0.1);
       display: flex;
       align-items: center;
@@ -419,105 +249,13 @@
       z-index: 90;
     }
     .nav-btn {
-      background: none;
-      border: 0;
-      color: #94a3b8;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      font-size: 0.64rem;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 6px 14px;
+      background: none; border: 0; color: #94a3b8;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.64rem; font-weight: 700; cursor: pointer;
     }
-    .nav-btn.active,
-    .nav-btn:hover {
-      color: #ffffff;
-    }
-    .nav-icon {
-      font-size: 1.25rem;
-      line-height: 1;
-    }
-    .nav-avatar {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent), var(--cyan));
-      color: #ffffff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.72rem;
-      font-weight: 900;
-      border: 1.5px solid #ffffff;
-    }
+    .nav-btn.active { color: #ffffff; }
 
-    /* TV / WIDE SCREEN MODE */
-    @media (min-width: 860px) {
-      body {
-        padding-bottom: 24px;
-      }
-      .bottom-nav {
-        display: none;
-      }
-      .hero-wrap {
-        padding: 10px 28px 18px;
-      }
-      .hero-carousel {
-        aspect-ratio: 21 / 7;
-        max-height: 330px;
-        border-radius: 6px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-      }
-      .hero-title {
-        font-size: 2.3rem;
-      }
-      .hero-sub {
-        font-size: 1rem;
-      }
-      .hubs-wrap {
-        padding: 4px 28px 22px;
-      }
-      .hubs-grid {
-        gap: 16px;
-      }
-      .hub-tile {
-        aspect-ratio: 16 / 9;
-        border-radius: 8px;
-      }
-      .hub-tile-title {
-        font-size: 1.12rem;
-        letter-spacing: 0.8px;
-      }
-      .hub-tile-sub {
-        font-size: 0.7rem;
-      }
-      .rows-container {
-        padding: 0 28px 36px;
-      }
-      .row-title {
-        font-size: 1.1rem;
-      }
-      .tv-card {
-        flex: 0 0 132px;
-      }
-      .tv-name {
-        font-size: 0.82rem;
-      }
-      .media-card {
-        flex: 0 0 230px;
-      }
-      .media-thumb {
-        aspect-ratio: 16 / 9;
-      }
-      .media-name {
-        font-size: 0.84rem;
-        padding: 8px 10px;
-      }
-    }
-
-    /* FULLSCREEN LANDSCAPE PLAYER (DNPlus) */
+    /* FULLSCREEN LANDSCAPE PLAYER */
     .player-modal {
       display: none;
       position: fixed;
@@ -527,209 +265,217 @@
       flex-direction: column;
       overflow: hidden;
     }
-    .player-modal.open {
-      display: flex;
-    }
+    .player-modal.open { display: flex; }
     @media (orientation: portrait) and (max-width: 859px) {
       .player-modal.open.force-landscape {
         position: fixed;
-        top: 50%;
-        left: 50%;
-        width: 100vh;
-        height: 100vw;
+        top: 50%; left: 50%;
+        width: 100vh; height: 100vw;
         transform: translate(-50%, -50%) rotate(90deg);
         transform-origin: center center;
       }
     }
-    .player-video {
+    .player-top-tabs {
+      position: relative;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding: 8px 14px;
+      background: rgba(0, 0, 0, 0.92);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .player-tab-btn {
+      background: none; border: 0; color: #94a3b8;
+      font-size: 0.78rem; font-weight: 900; text-transform: uppercase;
+      cursor: pointer; padding: 4px 6px;
+    }
+    .player-tab-btn.active { color: var(--cyan); border-bottom: 2px solid var(--cyan); }
+
+    .player-stage {
+      position: relative;
+      flex: 1;
       width: 100%;
       height: 100%;
       background: #000000;
-      object-fit: contain;
+      overflow: hidden;
     }
-    .player-loader {
-      position: absolute;
-      inset: 0;
-      z-index: 12;
-      background: #000000;
+    .player-video { width: 100%; height: 100%; background: #000000; object-fit: contain; }
+
+    /* CAJÓN A LA IZQUIERDA DENTRO DEL REPRODUCTOR */
+    .player-left-drawer {
       display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
+      position: absolute;
+      top: 52px;
+      left: 12px;
+      bottom: 58px;
+      z-index: 30;
+      width: min(290px, 78vw);
+      background: rgba(10, 15, 28, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 10px;
+      overflow-y: auto;
+    }
+    .player-left-drawer.open { display: block; }
+    .drawer-select {
+      width: 100%;
+      background: #060a14;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 7px;
+      padding: 8px;
+      font-size: 0.78rem;
+      margin-bottom: 8px;
+    }
+    .drawer-item-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.07);
+      border: 0;
+      color: #f8fafc;
+      border-radius: 7px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .player-loader {
+      position: absolute; inset: 0; z-index: 12; background: #000000;
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
       pointer-events: none;
     }
-    .player-loader.show {
-      display: flex;
-    }
+    .player-loader.show { display: flex; }
     .spinner-blue {
-      width: 38px;
-      height: 38px;
+      width: 38px; height: 38px;
       border: 4px solid rgba(37, 99, 235, 0.22);
       border-top-color: #1d4ed8;
       border-radius: 50%;
       animation: dnSpin 0.8s linear infinite;
     }
-    .loader-text {
-      color: #f8fafc;
-      font-size: 0.92rem;
-      font-weight: 600;
-      letter-spacing: 0.2px;
-    }
-    @keyframes dnSpin {
-      to { transform: rotate(360deg); }
-    }
+    .loader-text { color: #f8fafc; font-size: 0.92rem; font-weight: 600; }
+    @keyframes dnSpin { to { transform: rotate(360deg); } }
+
     .player-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 18px;
+      position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px;
       background: linear-gradient(180deg, rgba(0, 0, 0, 0.88), transparent);
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 20;
     }
-    .player-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      min-width: 0;
-    }
-    .player-back {
-      background: none;
-      border: 0;
-      color: #ffffff;
-      font-size: 1.35rem;
-      line-height: 1;
-      padding: 4px 8px;
-      cursor: pointer;
-    }
-    .player-title {
-      font-size: 0.98rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: #ffffff;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .player-actions {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      font-size: 1.15rem;
-    }
-    .player-icon-btn {
-      background: none;
-      border: 0;
-      color: #ffffff;
-      cursor: pointer;
-      padding: 4px;
-    }
+    .player-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .player-back { background: none; border: 0; color: #ffffff; font-size: 1.35rem; cursor: pointer; }
+    .player-title { font-size: 0.95rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
     .player-bottombar {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 20;
-      padding: 16px 24px;
-      background: linear-gradient(0deg, rgba(0, 0, 0, 0.88), transparent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 36px;
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: #f8fafc;
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
+      padding: 12px 20px;
+      background: linear-gradient(0deg, rgba(0, 0, 0, 0.9), transparent);
+      display: flex; align-items: center; justify-content: center; gap: 28px;
     }
     .player-ctrl-btn {
-      background: none;
-      border: 0;
-      color: #ffffff;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
+      background: none; border: 0; color: #ffffff;
+      display: inline-flex; align-items: center; gap: 7px; font-size: 0.84rem; font-weight: 700; cursor: pointer;
     }
-    .empty-msg {
-      color: var(--muted);
-      padding: 20px 4px;
-      font-size: 0.9rem;
-    }
+    .empty-msg { color: var(--muted); padding: 14px 4px; font-size: 0.88rem; }
   </style>
 </head>
 <body>
   <header class="top-header">
-    <button type="button" class="sync-badge" id="btnSyncStatus" title="Sincronizar con panel">Sync</button>
+    <button type="button" class="sync-badge" id="btnSyncStatus">Sync</button>
     <a class="brand-logo" href="#" onclick="resetHome(); return false;">
       <svg class="brand-arc" viewBox="0 0 100 30" fill="none">
         <path d="M6 26 C26 4, 74 4, 94 26" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round"/>
       </svg>
       <div class="brand-text">DNPlus<span>+</span></div>
     </a>
-    <button type="button" class="mode-badge" id="btnToggleSearch" title="Buscar">Buscar</button>
+    <button type="button" class="mode-badge" id="btnToggleSearch">Buscar</button>
   </header>
 
-  <section class="search-panel" id="searchPanel">
-    <input type="text" class="search-input" id="searchInput" placeholder="Buscar película, serie, novela o canal..." />
-  </section>
-
-  <section class="hero-wrap" id="heroWrap">
-    <div class="hero-carousel" id="heroCarousel"></div>
-  </section>
-
-  <section class="hubs-wrap" id="hubsWrap">
-    <div class="hubs-grid" id="hubsGrid"></div>
-  </section>
-
-  <main class="rows-container" id="rowsContainer"></main>
-
-  <nav class="bottom-nav">
-    <button type="button" class="nav-btn active" id="navHome">
-      <span class="nav-icon">⌂</span>
-      <span>Inicio</span>
-    </button>
-    <button type="button" class="nav-btn" id="navSearch">
-      <span class="nav-icon">⌕</span>
-      <span>Buscar</span>
-    </button>
-    <button type="button" class="nav-btn" id="navLive">
-      <span class="nav-icon">▶</span>
-      <span>En vivo</span>
-    </button>
-    <button type="button" class="nav-btn" id="navProfile">
-      <span class="nav-avatar">DN</span>
-      <span>Perfil</span>
-    </button>
+  <!-- SOLO VISIBLE EN TV / PANTALLA GRANDE -->
+  <nav class="top-tabs-wrap" id="topTabs">
+    <button type="button" class="top-tab-btn active" data-mode="todas">TODO</button>
+    <button type="button" class="top-tab-btn" data-mode="tv">TV EN VIVO</button>
+    <button type="button" class="top-tab-btn" data-mode="series">SERIES</button>
+    <button type="button" class="top-tab-btn" data-mode="vod">VOD</button>
   </nav>
 
+  <!-- IZQUIERDA: CATEGORÍA | COSTADO: SUBCATEGORÍA -->
+  <section class="filters-bar">
+    <select class="filter-select" id="catSelect" aria-label="Categoría">
+      <option value="todas">Categoría: Todas</option>
+    </select>
+    <select class="filter-select" id="subcatSelect" aria-label="Subcategoría">
+      <option value="todas">Subcategoría: Todas</option>
+    </select>
+  </section>
+
+  <section class="search-panel" id="searchPanel">
+    <input type="text" class="search-input" id="searchInput" placeholder="Buscar canal, serie o película..." />
+  </section>
+
+  <!-- SECCIONES SEPARADAS -->
+  <main class="rows-container" id="rowsContainer">
+    <section class="row-section" id="tvSection">
+      <h2 class="row-title">TV en vivo</h2>
+      <div class="row-scroll" id="tvRow"></div>
+    </section>
+
+    <section class="row-section" id="seriesSection">
+      <h2 class="row-title">Series</h2>
+      <div class="row-scroll" id="seriesRow"></div>
+    </section>
+
+    <section class="row-section" id="vodSection">
+      <h2 class="row-title">VOD / Películas</h2>
+      <div class="row-scroll" id="vodRow"></div>
+    </section>
+  </main>
+
+  <!-- NAVEGACIÓN INFERIOR EN MÓVIL -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" id="navHome"><span>⌂</span><span>Inicio</span></button>
+    <button type="button" class="nav-btn" id="navLive"><span>▶</span><span>TV Vivo</span></button>
+    <button type="button" class="nav-btn" id="navSeries"><span>📺</span><span>Series</span></button>
+    <button type="button" class="nav-btn" id="navVod"><span>🎬</span><span>VOD</span></button>
+  </nav>
+
+  <!-- REPRODUCTOR HORIZONTAL -->
   <div class="player-modal force-landscape" id="playerModal">
-    <div class="player-topbar">
-      <div class="player-left">
-        <button type="button" class="player-back" id="btnClosePlayer" aria-label="Volver">‹</button>
-        <span class="player-title" id="playerTitle">Reproduciendo...</span>
-      </div>
-      <div class="player-actions">
-        <button type="button" class="player-icon-btn" id="btnShareStream" title="Compartir">⇪</button>
-        <button type="button" class="player-icon-btn" id="btnHelpStream" title="Ayuda">?</button>
-        <button type="button" class="player-icon-btn" id="btnFavStream" title="Favorito">♡</button>
-      </div>
+    <div class="player-top-tabs">
+      <button type="button" class="player-tab-btn active" data-pmode="tv">TV EN VIVO</button>
+      <button type="button" class="player-tab-btn" data-pmode="series">SERIES</button>
+      <button type="button" class="player-tab-btn" data-pmode="vod">VOD</button>
     </div>
 
-    <div class="player-loader" id="playerLoader">
-      <div class="spinner-blue"></div>
-      <div class="loader-text" id="loaderText">Cargando</div>
-    </div>
+    <div class="player-stage">
+      <div class="player-topbar">
+        <div class="player-left">
+          <button type="button" class="player-back" id="btnClosePlayer">‹</button>
+          <span class="player-title" id="playerTitle">Reproduciendo...</span>
+        </div>
+      </div>
 
-    <video class="player-video" id="videoEl" playsinline webkit-playsinline autoplay></video>
+      <!-- CAJÓN A LA IZQUIERDA -->
+      <aside class="player-left-drawer" id="playerLeftDrawer">
+        <select class="drawer-select" id="drawerCatSelect"></select>
+        <select class="drawer-select" id="drawerSubcatSelect"></select>
+        <div id="drawerItemsList"></div>
+      </aside>
 
-    <div class="player-bottombar">
-      <button type="button" class="player-ctrl-btn" id="btnQualityBadge"><span>HD</span><span>Calidad</span></button>
-      <button type="button" class="player-ctrl-btn" id="btnLockOrientation"><span>🔓</span><span>Fijar</span></button>
+      <div class="player-loader" id="playerLoader">
+        <div class="spinner-blue"></div>
+        <div class="loader-text" id="loaderText">Cargando</div>
+      </div>
+
+      <video class="player-video" id="videoEl" playsinline webkit-playsinline autoplay></video>
+
+      <div class="player-bottombar">
+        <button type="button" class="player-ctrl-btn" id="btnPlayerCategory"><span>☰</span><span>Categoría</span></button>
+        <button type="button" class="player-ctrl-btn" id="btnLockOrientation"><span>🔓</span><span>Fijar</span></button>
+      </div>
     </div>
   </div>
 
@@ -739,52 +485,19 @@
     const PANEL_CHANNELS_KEY = "dnplus_panel_channels_v2";
     const CANAL_SYNC_NAME = "dnplus_filme_canal_v1";
 
-    const URLS_CATALOGO_REMOTO = [
-      "./Filme.json",
-      "./Film.json",
-      "./mi_tv.json",
-      "https://dnplustv.github.io/Filme.json",
-      "https://dnplustv.github.io/Film.json",
-      "https://dnplustv.github.io/80/mi_tv.json",
-      "./animados_tv.json",
-      "https://dnplustv.github.io/animados_tv.json"
-    ];
-
-    const DEFAULT_HUBS = [
-      { id: "todas", title: "DNPlus", sub: "Todo" },
-      { id: "en vivo", title: "TV VIVO", sub: "Canales" },
-      { id: "películas", title: "CINE", sub: "Películas" },
-      { id: "series", title: "SERIES", sub: "Temporadas" },
-      { id: "novelas", title: "NOVELAS", sub: "Telenovelas" }
-    ];
-
-    const DEMO_ITEMS = [
-      {
-        titulo: "Bienvenido a DNPlus+",
-        cat: "en vivo",
-        img: "https://i.imgur.com/XR4Qq5x.jpeg",
-        descripcion: "Cargá tus canales o películas desde el panel para que aparezcan aquí.",
-        url: ""
-      }
-    ];
+    const SUBCATS_BASE = ["Deportes", "Noticias", "Novelas y Variedades", "Infantiles", "Documentales", "Cine", "General"];
 
     let catalogo = [];
-    let hubActivo = "todas";
-    let slideIdx = 0;
-    let slideTimer = null;
+    let modoActivo = "todas";
+    let catActiva = "todas";
+    let subcatActiva = "todas";
+    let playerModo = "tv";
     let hls = null;
     let orientationLocked = false;
 
     const filmeChannel = (typeof BroadcastChannel !== "undefined")
       ? new BroadcastChannel(CANAL_SYNC_NAME)
       : null;
-
-    function marcarSyncOk(label) {
-      const btn = document.getElementById("btnSyncStatus");
-      if (!btn) return;
-      btn.textContent = label || "Sync ✓";
-      btn.classList.add("synced");
-    }
 
     function normalizarImagen(raw) {
       const val = String(raw || "").trim();
@@ -793,19 +506,27 @@
       return "https://dnplustv.github.io/" + val.replace(/^\/+/, "");
     }
 
+    function clasificarTipo(it) {
+      const texto = `${it.cat || ""} ${it.subcat || ""} ${it.titulo || ""}`.toLowerCase();
+      if (/peli|cine|movie|film|vod|terror|idiocracia|venganza|coraje/.test(texto)) return "vod";
+      if (/serie|temp|animad|novela|telenovela|steven universe|cartoon/.test(texto)) return "series";
+      if (/vivo|canal|noticias|deportes|tgo|tigo|telefe|espn|tyc/.test(texto)) return "tv";
+      return "tv";
+    }
+
     function normalizarItem(raw) {
       if (!raw) return null;
       const titulo = raw.titulo || raw.name || "";
       if (!titulo) return null;
-      const cat = String(raw.cat || raw.category || raw.group || "general").trim().toLowerCase();
-      const url = raw.url || raw.origUrl || raw.shortUrl || (Array.isArray(raw.episodios) && raw.episodios[0] ? raw.episodios[0].url : "");
+      const cat = String(raw.cat || raw.category || raw.group || "en vivo").trim().toLowerCase();
+      const subcat = String(raw.subcat || raw.subcategory || "").trim();
+      const url = raw.url || raw.origUrl || raw.shortUrl || "";
       return {
         titulo,
         cat,
+        subcat,
         img: normalizarImagen(raw.img || raw.logo || raw.cover),
-        descripcion: raw.descripcion || raw.plot || "",
-        url: String(url || "").trim(),
-        episodios: Array.isArray(raw.episodios) ? raw.episodios : []
+        url: String(url || "").trim()
       };
     }
 
@@ -813,25 +534,20 @@
       try {
         const raw = JSON.parse(localStorage.getItem(RECIBIDOS_VIEWER_KEY) || "[]");
         return Array.isArray(raw) ? raw.map(normalizarItem).filter(Boolean) : [];
-      } catch (_) {
-        return [];
-      }
+      } catch (_) { return []; }
     }
 
-    function guardarListaLocal(items) {
+    function guardarLocal(items) {
       const map = new Map();
       items.forEach((it) => {
         const norm = normalizarItem(it);
-        if (!norm) return;
-        map.set(norm.titulo.toLowerCase(), norm);
+        if (norm) map.set(norm.titulo.toLowerCase(), norm);
       });
       catalogo = Array.from(map.values());
-      try {
-        localStorage.setItem(RECIBIDOS_VIEWER_KEY, JSON.stringify(catalogo));
-      } catch (_) {}
+      try { localStorage.setItem(RECIBIDOS_VIEWER_KEY, JSON.stringify(catalogo)); } catch (_) {}
     }
 
-    function extraerListaDesdePayload(payload) {
+    function extraerLista(payload) {
       if (!payload) return [];
       if (Array.isArray(payload)) return payload;
       if (Array.isArray(payload.items)) return payload.items;
@@ -840,208 +556,142 @@
       return [];
     }
 
-    function aplicarPayloadPanel(payload) {
-      const entrantes = extraerListaDesdePayload(payload).map(normalizarItem).filter(Boolean);
-      if (!entrantes.length) return false;
-
-      const base = leerLocal();
+    function aplicarPayload(payload) {
+      const entrantes = extraerLista(payload).map(normalizarItem).filter(Boolean);
+      if (!entrantes.length) return;
       const map = new Map();
-      base.forEach((it) => map.set(it.titulo.toLowerCase(), it));
+      leerLocal().forEach((it) => map.set(it.titulo.toLowerCase(), it));
       entrantes.forEach((it) => map.set(it.titulo.toLowerCase(), it));
-
-      guardarListaLocal(Array.from(map.values()));
-      renderHero();
-      renderRows();
-      marcarSyncOk("Sync ✓");
-      return true;
+      guardarLocal(Array.from(map.values()));
+      poblarSelectores();
+      renderSeparado();
+      const syncBtn = document.getElementById("btnSyncStatus");
+      syncBtn.textContent = "Sync ✓";
+      syncBtn.classList.add("synced");
     }
 
     function sincronizarDesdeBridge() {
-      let aplicado = false;
       try {
         const rawBridge = localStorage.getItem(ENVIO_BRIDGE_KEY);
-        if (rawBridge) {
-          aplicado = aplicarPayloadPanel(JSON.parse(rawBridge)) || aplicado;
-        }
+        if (rawBridge) aplicarPayload(JSON.parse(rawBridge));
       } catch (_) {}
-
       try {
         const rawPanel = localStorage.getItem(PANEL_CHANNELS_KEY);
         if (rawPanel) {
           const arr = JSON.parse(rawPanel);
           if (Array.isArray(arr) && arr.length) {
-            const mapped = arr.map((ch) => ({
-              titulo: ch.name || ch.titulo,
-              cat: ch.category || ch.cat || "en vivo",
-              img: ch.logo || ch.img || "",
-              url: ch.origUrl || ch.url || "",
-              descripcion: "Sincronizado desde Panel DNPlus"
-            }));
-            aplicado = aplicarPayloadPanel({ items: mapped }) || aplicado;
+            aplicarPayload({
+              items: arr.map((ch) => ({
+                titulo: ch.name || ch.titulo,
+                cat: ch.category || ch.cat || "en vivo",
+                img: ch.logo || ch.img || "",
+                url: ch.origUrl || ch.url || ""
+              }))
+            });
           }
         }
       } catch (_) {}
-
-      if (!aplicado) {
-        catalogo = leerLocal();
-        renderHero();
-        renderRows();
-      }
     }
 
-    function renderHubs() {
-      const grid = document.getElementById("hubsGrid");
-      grid.innerHTML = "";
-      DEFAULT_HUBS.forEach((h) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "hub-tile" + (hubActivo === h.id ? " active" : "");
-        btn.innerHTML = `<div class="hub-tile-title">${h.title}</div><div class="hub-tile-sub">${h.sub}</div>`;
-        btn.onclick = () => {
-          hubActivo = h.id;
-          renderHubs();
-          renderRows();
-        };
-        grid.appendChild(btn);
-      });
-    }
+    function poblarSelectores() {
+      const cats = Array.from(new Set(["tv en vivo", "series", "vod", ...catalogo.map((i) => i.cat).filter(Boolean)]));
+      const subs = Array.from(new Set([...SUBCATS_BASE, ...catalogo.map((i) => i.subcat).filter(Boolean)]));
 
-    function renderHero() {
-      const cont = document.getElementById("heroCarousel");
-      const items = (catalogo.length ? catalogo : DEMO_ITEMS).slice(0, 6);
-      if (slideIdx >= items.length) slideIdx = 0;
-
-      cont.innerHTML = "";
-      items.forEach((it, idx) => {
-        const slide = document.createElement("div");
-        slide.className = "hero-slide" + (idx === slideIdx ? " active" : "");
-        slide.innerHTML = `
-          <img src="${normalizarImagen(it.img)}" alt="${it.titulo}" />
-          <div class="hero-overlay">
-            <span class="hero-tag">${(it.cat || "destacado").toUpperCase()}</span>
-            <h1 class="hero-title">${it.titulo}</h1>
-            <div class="hero-sub">${it.descripcion ? it.descripcion.slice(0, 90) : "Disponible ahora en DNPlus+"}</div>
-          </div>
-        `;
-        slide.onclick = () => openPlayer(it);
-        cont.appendChild(slide);
-      });
-
-      const dots = document.createElement("div");
-      dots.className = "hero-dots";
-      items.forEach((_, idx) => {
-        const d = document.createElement("button");
-        d.type = "button";
-        d.className = "hero-dot" + (idx === slideIdx ? " active" : "");
-        d.onclick = (e) => {
-          e.stopPropagation();
-          slideIdx = idx;
-          renderHero();
-        };
-        dots.appendChild(d);
-      });
-      cont.appendChild(dots);
-
-      clearInterval(slideTimer);
-      slideTimer = setInterval(() => {
-        slideIdx = (slideIdx + 1) % items.length;
-        renderHero();
-      }, 5000);
-    }
-
-    function filtrarItems() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      return catalogo.filter((it) => {
-        const cat = (it.cat || "").toLowerCase();
-        if (hubActivo !== "todas") {
-          if (hubActivo === "en vivo" && !/vivo|tv|canal|deporte|noticia/.test(cat)) return false;
-          if (hubActivo === "películas" && !/peli|cine|movie|film/.test(cat)) return false;
-          if (hubActivo === "series" && !/serie|temp|animad/.test(cat)) return false;
-          if (hubActivo === "novelas" && !/novela|telenovela/.test(cat)) return false;
-        }
-        if (q && !`${it.titulo} ${cat} ${it.descripcion}`.toLowerCase().includes(q)) return false;
-        return true;
-      });
-    }
-
-    function esCanalTv(it) {
-      const cat = String(it.cat || "").toLowerCase();
-      return /vivo|tv|canal|deporte|noticia|live/.test(cat);
-    }
-
-    function renderRows() {
-      const container = document.getElementById("rowsContainer");
-      const items = filtrarItems();
-      container.innerHTML = "";
-
-      if (!items.length) {
-        container.innerHTML = `<div class="empty-msg">No se encontraron títulos todavía en esta sección.</div>`;
-        return;
-      }
-
-      const tvItems = items.filter(esCanalTv);
-      const movieItems = items.filter((it) => !esCanalTv(it));
-
-      if (tvItems.length) {
-        const secTv = document.createElement("section");
-        secTv.className = "row-section";
-        secTv.innerHTML = `<h2 class="row-title">Todos los TV</h2><div class="row-scroll"></div>`;
-        const scrollTv = secTv.querySelector(".row-scroll");
-
-        tvItems.forEach((it) => {
-          const card = document.createElement("div");
-          card.className = "tv-card";
-          card.tabIndex = 0;
-          card.innerHTML = `
-            <div class="tv-logo-box">
-              <img src="${normalizarImagen(it.img)}" alt="${it.titulo}" loading="lazy" />
-            </div>
-            <div class="tv-name">${it.titulo}</div>
-          `;
-          card.onclick = () => openPlayer(it);
-          card.onkeydown = (e) => {
-            if (e.key === "Enter") openPlayer(it);
-          };
-          scrollTv.appendChild(card);
+      const fill = (sel, values, prefix, current) => {
+        sel.innerHTML = `<option value="todas">${prefix}: Todas</option>`;
+        values.forEach((v) => {
+          const op = document.createElement("option");
+          op.value = v.toLowerCase();
+          op.textContent = `${prefix}: ${v}`;
+          sel.appendChild(op);
         });
+        sel.value = values.some((v) => v.toLowerCase() === current) ? current : "todas";
+      };
 
-        container.appendChild(secTv);
-      }
+      fill(document.getElementById("catSelect"), cats, "Categoría", catActiva);
+      fill(document.getElementById("subcatSelect"), subs, "Sub", subcatActiva);
+      fill(document.getElementById("drawerCatSelect"), cats, "Cat", catActiva);
+      fill(document.getElementById("drawerSubcatSelect"), subs, "Sub", subcatActiva);
+    }
 
-      if (movieItems.length) {
-        const secMovies = document.createElement("section");
-        secMovies.className = "row-section";
-        const tituloMovies = hubActivo === "todas" ? "Todas las Películas" : hubActivo.toUpperCase();
-        secMovies.innerHTML = `<h2 class="row-title">${tituloMovies}</h2><div class="row-scroll"></div>`;
-        const scrollMovies = secMovies.querySelector(".row-scroll");
+    function pasaFiltros(it) {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      if (catActiva !== "todas" && it.cat !== catActiva) return false;
+      if (subcatActiva !== "todas" && !`${it.cat} ${it.subcat} ${it.titulo}`.toLowerCase().includes(subcatActiva)) return false;
+      if (q && !`${it.titulo} ${it.cat} ${it.subcat}`.toLowerCase().includes(q)) return false;
+      return true;
+    }
 
-        movieItems.forEach((it) => {
+    function renderSeparado() {
+      const tvRow = document.getElementById("tvRow");
+      const seriesRow = document.getElementById("seriesRow");
+      const vodRow = document.getElementById("vodRow");
+      tvRow.innerHTML = "";
+      seriesRow.innerHTML = "";
+      vodRow.innerHTML = "";
+
+      const filtrados = catalogo.filter(pasaFiltros);
+      const tvItems = filtrados.filter((i) => clasificarTipo(i) === "tv");
+      const seriesItems = filtrados.filter((i) => clasificarTipo(i) === "series");
+      const vodItems = filtrados.filter((i) => clasificarTipo(i) === "vod");
+
+      document.getElementById("tvSection").style.display = (modoActivo === "todas" || modoActivo === "tv") ? "block" : "none";
+      document.getElementById("seriesSection").style.display = (modoActivo === "todas" || modoActivo === "series") ? "block" : "none";
+      document.getElementById("vodSection").style.display = (modoActivo === "todas" || modoActivo === "vod") ? "block" : "none";
+
+      tvItems.forEach((it) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "tv-card";
+        card.innerHTML = `<div class="tv-logo-box"><img src="${it.img}" alt="${it.titulo}" loading="lazy"/></div><div class="tv-name">${it.titulo}</div>`;
+        card.onclick = () => openPlayer(it);
+        tvRow.appendChild(card);
+      });
+
+      const addMedia = (target, list) => {
+        list.forEach((it) => {
           const card = document.createElement("div");
           card.className = "media-card";
-          card.tabIndex = 0;
-          card.innerHTML = `
-            <div class="media-thumb">
-              <img src="${normalizarImagen(it.img)}" alt="${it.titulo}" loading="lazy" />
-              <span class="media-badge">${(it.cat || "HD").toUpperCase().slice(0, 12)}</span>
-            </div>
-            <div class="media-name">${it.titulo}</div>
-          `;
+          card.innerHTML = `<div class="media-thumb"><img src="${it.img}" alt="${it.titulo}" loading="lazy"/><span class="media-badge">${it.cat.slice(0, 10)}</span></div><div class="media-name">${it.titulo}</div>`;
           card.onclick = () => openPlayer(it);
-          card.onkeydown = (e) => {
-            if (e.key === "Enter") openPlayer(it);
-          };
-          scrollMovies.appendChild(card);
+          target.appendChild(card);
         });
+      };
 
-        container.appendChild(secMovies);
-      }
+      addMedia(seriesRow, seriesItems);
+      addMedia(vodRow, vodItems);
+
+      if (!tvItems.length) tvRow.innerHTML = `<div class="empty-msg">Sin canales en TV en vivo.</div>`;
+      if (!seriesItems.length) seriesRow.innerHTML = `<div class="empty-msg">Sin títulos en Series.</div>`;
+      if (!vodItems.length) vodRow.innerHTML = `<div class="empty-msg">Sin títulos en VOD / Películas.</div>`;
+    }
+
+    function renderDrawerItems() {
+      const box = document.getElementById("drawerItemsList");
+      box.innerHTML = "";
+      const list = catalogo.filter((it) => {
+        if (playerModo && clasificarTipo(it) !== playerModo) return false;
+        if (catActiva !== "todas" && it.cat !== catActiva) return false;
+        if (subcatActiva !== "todas" && !`${it.cat} ${it.subcat} ${it.titulo}`.toLowerCase().includes(subcatActiva)) return false;
+        return true;
+      });
+      list.slice(0, 40).forEach((it) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "drawer-item-btn";
+        b.textContent = it.titulo;
+        b.onclick = () => {
+          document.getElementById("playerLeftDrawer").classList.remove("open");
+          openPlayer(it);
+        };
+        box.appendChild(b);
+      });
     }
 
     function setPlayerLoading(show, text) {
       const loader = document.getElementById("playerLoader");
-      const label = document.getElementById("loaderText");
-      if (label && text) label.textContent = text;
-      if (loader) loader.classList.toggle("show", Boolean(show));
+      document.getElementById("loaderText").textContent = text || "Cargando";
+      loader.classList.toggle("show", Boolean(show));
     }
 
     async function lockLandscapeSafe() {
@@ -1055,29 +705,25 @@
 
     function unlockOrientationSafe() {
       try {
-        if (orientationLocked && screen.orientation && screen.orientation.unlock) {
-          screen.orientation.unlock();
-        }
+        if (orientationLocked && screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
       } catch (_) {}
       orientationLocked = false;
     }
 
     function openPlayer(item) {
       if (!item || !item.url) return;
-      const modal = document.getElementById("playerModal");
-      const video = document.getElementById("videoEl");
+      playerModo = clasificarTipo(item);
+      document.querySelectorAll(".player-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.pmode === playerModo));
       document.getElementById("playerTitle").textContent = item.titulo;
-      modal.classList.add("open");
+      document.getElementById("playerModal").classList.add("open");
+      document.getElementById("playerLeftDrawer").classList.remove("open");
       setPlayerLoading(true, "Cargando");
       lockLandscapeSafe();
 
-      if (hls) {
-        hls.destroy();
-        hls = null;
-      }
+      const video = document.getElementById("videoEl");
+      if (hls) { hls.destroy(); hls = null; }
       video.pause();
       video.removeAttribute("src");
-
       video.onplaying = () => setPlayerLoading(false);
       video.onwaiting = () => setPlayerLoading(true, "Cargando");
 
@@ -1085,12 +731,7 @@
         hls = new Hls({ enableWorker: true, lowLatencyMode: true });
         hls.loadSource(item.url);
         hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          video.play().catch(() => setPlayerLoading(false));
-        });
-        hls.on(Hls.Events.ERROR, (_, data) => {
-          if (data && data.fatal) setPlayerLoading(true, "Sin señal...");
-        });
+        hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => setPlayerLoading(false)));
       } else {
         video.src = item.url;
         video.play().catch(() => setPlayerLoading(false));
@@ -1098,55 +739,56 @@
     }
 
     function closePlayer() {
-      const modal = document.getElementById("playerModal");
       const video = document.getElementById("videoEl");
-      if (hls) {
-        hls.destroy();
-        hls = null;
-      }
-      video.onplaying = null;
-      video.onwaiting = null;
+      if (hls) { hls.destroy(); hls = null; }
       video.pause();
       video.removeAttribute("src");
       video.load();
       setPlayerLoading(false);
-      modal.classList.remove("open");
+      document.getElementById("playerLeftDrawer").classList.remove("open");
+      document.getElementById("playerModal").classList.remove("open");
       unlockOrientationSafe();
     }
 
+    function setModoActivo(mode) {
+      modoActivo = mode;
+      document.querySelectorAll(".top-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+      document.getElementById("navHome").classList.toggle("active", mode === "todas");
+      document.getElementById("navLive").classList.toggle("active", mode === "tv");
+      document.getElementById("navSeries").classList.toggle("active", mode === "series");
+      document.getElementById("navVod").classList.toggle("active", mode === "vod");
+      renderSeparado();
+    }
+
     function resetHome() {
-      hubActivo = "todas";
-      document.getElementById("searchInput").value = "";
-      document.getElementById("searchPanel").classList.remove("open");
-      renderHubs();
-      renderRows();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      catActiva = "todas";
+      subcatActiva = "todas";
+      setModoActivo("todas");
+      poblarSelectores();
     }
 
-    async function cargarCatalogosRemotos() {
-      const nuevos = [...leerLocal()];
-      let cambio = false;
+    document.querySelectorAll(".top-tab-btn").forEach((btn) => {
+      btn.onclick = () => setModoActivo(btn.dataset.mode);
+    });
 
-      for (const url of URLS_CATALOGO_REMOTO) {
-        try {
-          const sep = url.includes("?") ? "&" : "?";
-          const res = await fetch(`${url}${sep}t=${Date.now()}`, { cache: "no-store" });
-          if (!res.ok) continue;
-          const data = await res.json();
-          const arr = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
-          if (arr.length) {
-            arr.forEach((it) => nuevos.push(it));
-            cambio = true;
-          }
-        } catch (_) {}
-      }
+    document.querySelectorAll(".player-tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        playerModo = btn.dataset.pmode;
+        document.querySelectorAll(".player-tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        renderDrawerItems();
+      };
+    });
 
-      if (cambio) {
-        guardarListaLocal(nuevos);
-        renderHero();
-        renderRows();
-      }
-    }
+    document.getElementById("catSelect").onchange = (e) => { catActiva = e.target.value; renderSeparado(); };
+    document.getElementById("subcatSelect").onchange = (e) => { subcatActiva = e.target.value; renderSeparado(); };
+    document.getElementById("drawerCatSelect").onchange = (e) => { catActiva = e.target.value; renderDrawerItems(); };
+    document.getElementById("drawerSubcatSelect").onchange = (e) => { subcatActiva = e.target.value; renderDrawerItems(); };
+
+    document.getElementById("btnPlayerCategory").onclick = () => {
+      const d = document.getElementById("playerLeftDrawer");
+      d.classList.toggle("open");
+      if (d.classList.contains("open")) renderDrawerItems();
+    };
 
     document.getElementById("btnLockOrientation").onclick = () => {
       const modal = document.getElementById("playerModal");
@@ -1154,62 +796,33 @@
       modal.classList.toggle("force-landscape");
       const locked = modal.classList.contains("force-landscape");
       btn.innerHTML = locked ? "<span>🔒</span><span>Fijado</span>" : "<span>🔓</span><span>Fijar</span>";
-      if (locked) lockLandscapeSafe();
-      else unlockOrientationSafe();
+      if (locked) lockLandscapeSafe(); else unlockOrientationSafe();
     };
 
-    document.getElementById("btnSyncStatus").onclick = () => {
-      sincronizarDesdeBridge();
-      cargarCatalogosRemotos();
-    };
-    document.getElementById("btnToggleSearch").onclick = () => {
-      const p = document.getElementById("searchPanel");
-      p.classList.toggle("open");
-      if (p.classList.contains("open")) document.getElementById("searchInput").focus();
-    };
-    document.getElementById("navSearch").onclick = () => {
-      document.getElementById("searchPanel").classList.add("open");
-      document.getElementById("searchInput").focus();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    };
-    document.getElementById("navHome").onclick = resetHome;
-    document.getElementById("navLive").onclick = () => {
-      hubActivo = "en vivo";
-      renderHubs();
-      renderRows();
-    };
-    document.getElementById("searchInput").oninput = renderRows;
     document.getElementById("btnClosePlayer").onclick = closePlayer;
+    document.getElementById("btnSyncStatus").onclick = sincronizarDesdeBridge;
+    document.getElementById("btnToggleSearch").onclick = () => document.getElementById("searchPanel").classList.toggle("open");
+    document.getElementById("navHome").onclick = resetHome;
+    document.getElementById("navLive").onclick = () => setModoActivo("tv");
+    document.getElementById("navSeries").onclick = () => setModoActivo("series");
+    document.getElementById("navVod").onclick = () => setModoActivo("vod");
+    document.getElementById("searchInput").oninput = renderSeparado;
 
-    if (filmeChannel) {
-      filmeChannel.onmessage = (ev) => {
-        if (ev && ev.data) aplicarPayloadPanel(ev.data);
-      };
-    }
-
+    if (filmeChannel) filmeChannel.onmessage = (ev) => ev && ev.data && aplicarPayload(ev.data);
     window.addEventListener("message", (ev) => {
       if (!ev || !ev.data) return;
-      let payload = ev.data;
-      if (typeof payload === "string") {
-        try { payload = JSON.parse(payload); } catch (_) { return; }
-      }
-      if (payload && (payload.type === "DNPLUS_FILME_SYNC" || payload.items || payload.item || payload.data)) {
-        aplicarPayloadPanel(payload);
-      }
+      let p = ev.data;
+      if (typeof p === "string") { try { p = JSON.parse(p); } catch (_) { return; } }
+      if (p && (p.type === "DNPLUS_FILME_SYNC" || p.items || p.item || p.data)) aplicarPayload(p);
     });
-
     window.addEventListener("storage", (e) => {
-      if (e.key === RECIBIDOS_VIEWER_KEY || e.key === ENVIO_BRIDGE_KEY || e.key === PANEL_CHANNELS_KEY) {
-        sincronizarDesdeBridge();
-      }
+      if ([RECIBIDOS_VIEWER_KEY, ENVIO_BRIDGE_KEY, PANEL_CHANNELS_KEY].includes(e.key)) sincronizarDesdeBridge();
     });
 
     catalogo = leerLocal();
-    renderHubs();
-    renderHero();
-    renderRows();
+    poblarSelectores();
+    renderSeparado();
     sincronizarDesdeBridge();
-    cargarCatalogosRemotos();
   </script>
 </body>
 </html>
