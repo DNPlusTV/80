@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>TV en Vivo - App Nativa</title>
+  <!-- Tailwind CSS para un diseño moderno tipo Netflix/Smart TV -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- HLS.js para reproducir canales de TV en vivo (.m3u8) en Android/WebView -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    /* Estilos nativos para evitar selección de texto accidental y mejorar el tacto en APK */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    /* Scrollbar oculto pero funcional para listas horizontales/verticales */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Efecto de canal activo */
+    .channel-active {
+      border-color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.12);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra de Navegación Superior -->
+  <header class="sticky top-0 z-50 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-base font-bold leading-tight text-white">TV en Vivo</h1>
+        <p class="text-[11px] text-sky-400 font-medium flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span> EN DIRECTO
+        </p>
+      </div>
+    </div>
+    <!-- Botones de Cambio de Vista (TV vs Gestor M3U vs Guía GitHub APK) -->
+    <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700 gap-1">
+      <button id="tabTvBtn" onclick="switchTab('tv')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-sky-500 text-white shadow">
+        Ver TV
+      </button>
+      <button id="tabM3uBtn" onclick="switchTab('m3u')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+        Gestor M3U
+      </button>
+      <button id="tabApkBtn" onclick="switchTab('apk')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+        Crear APK
+      </button>
+    </div>
+  </header>
+
+  <!-- VISTA 1: REPRODUCTOR DE TV EN VIVO -->
+  <main id="tvView" class="flex-1 flex flex-col max-w-5xl w-full mx-auto pb-8">
+    
+    <!-- Reproductor de Video Principal -->
+    <div class="relative w-full bg-black aspect-video shadow-2xl md:rounded-b-2xl overflow-hidden border-b border-slate-800">
+      <video id="videoPlayer" class="w-full h-full object-contain" controls playsinline autoplay></video>
+      
+      <!-- Overlay de Estado / Carga -->
+      <div id="videoOverlay" class="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center p-4 text-center hidden">
+        <div class="w-10 h-10 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p id="overlayText" class="text-sm text-slate-200 font-medium">Conectando con el canal...</p>
+      </div>
+    </div>
+
+    <!-- Información del Canal Actual -->
+    <div class="px-4 py-4 flex items-center justify-between border-b border-slate-800/80 bg-slate-900/40">
+      <div>
+        <span id="currentCategory" class="text-[10px] uppercase tracking-wider font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-md">DEMO</span>
+        <h2 id="currentChannelTitle" class="text-lg font-bold text-white mt-1">Selecciona un canal</h2>
+      </div>
+      <button onclick="openAddChannelModal()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition-colors">
+        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        Agregar M3U8
+      </button>
+    </div>
+
+    <!-- Lista de Canales -->
+    <section class="px-4 pt-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-bold text-slate-300">Canales Disponibles</h3>
+        <span id="channelCount" class="text-xs text-slate-500">0 canales</span>
+      </div>
+      
+      <div id="channelList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Los canales se renderizan dinámicamente con JS -->
+      </div>
+    </section>
+
+    <!-- Nota rápida para reemplazar con su propio HTML -->
+    <div class="mx-4 mt-6 p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/30 text-xs text-indigo-200 leading-relaxed">
+      <strong class="text-white block mb-1">💡 ¿Ya tienes tu propio código HTML?</strong>
+      Solo tienes que reemplazar el contenido de este archivo <code class="bg-slate-900 px-1.5 py-0.5 rounded text-sky-300">index.html</code> por el tuyo cuando lo subas a GitHub. Ve a la pestaña <strong>"Crear APK"</strong> arriba para copiar el código de GitHub Actions que compila tu APK automáticamente.
+    </div>
+  </main>
+
+  <!-- VISTA 2: GESTOR M3U (VALIDADOR, RENOVAR URLs, USUARIO/CONTRASEÑA, EXPIRACIÓN) -->
+  <main id="m3uView" class="flex-1 hidden max-w-5xl w-full mx-auto px-4 py-6 space-y-5 pb-16">
+    <!-- Banner superior y contador de expiración -->
+    <div class="bg-gradient-to-r from-indigo-900/50 to-sky-900/40 border border-sky-500/30 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-lg sm:text-xl font-bold text-white">Gestor y Validador de Listas M3U</h2>
+        <p class="text-xs text-slate-300 mt-1">
+          Carga tu lista M3U, valida canales caídos, renueva URLs inactivas y actualiza usuario/contraseña en segundos.
+        </p>
+      </div>
+      <div id="expiryBadge" class="bg-slate-950/80 border border-slate-700 px-3.5 py-2 rounded-xl text-center shrink-0">
+        <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-bold">Expiración de Lista</span>
+        <span id="expiryCountdown" class="text-xs sm:text-sm font-bold text-amber-400">Sin fecha límite</span>
+      </div>
+    </div>
+
+    <!-- Panel de carga M3U -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Cargar archivo o URL -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span> 1. Cargar Lista M3U
+        </h3>
+        <div class="flex gap-2">
+          <input id="m3uUrlInput" type="url" placeholder="https://servidor.com/playlist.m3u" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+          <button onclick="loadM3uFromUrl()" class="bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold px-3 py-2 rounded-xl shrink-0">Cargar URL</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="flex-1 cursor-pointer bg-slate-800 hover:bg-slate-700 border border-dashed border-slate-600 rounded-xl px-3 py-2 text-xs text-center text-slate-300 font-medium">
+            Subir archivo .m3u / .m3u8
+            <input id="m3uFileInput" type="file" accept=".m3u,.m3u8,.txt" class="hidden" onchange="loadM3uFromFile(event)" />
+          </label>
+          <button onclick="loadDemoM3u()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 text-xs font-semibold px-3 py-2 rounded-xl">Demo</button>
+        </div>
+        <textarea id="m3uRawInput" rows="4" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;Deportes&quot;,Canal 1&#10;http://servidor.com:8080/live/usuario1/pass1/101.m3u8" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-emerald-300 font-mono focus:outline-none focus:border-sky-500"></textarea>
+        <button onclick="parseRawM3u()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 rounded-xl transition-colors">
+          Procesar y Leer Canales
+        </button>
+      </div>
+
+      <!-- Cambiar Usuario, Contraseña y Expiración -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div>
+          <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span> 2. Cambiar Usuario y Contraseña en Masa
+          </h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Usuario actual</label>
+              <input id="oldUserInput" type="text" placeholder="Ej: usuario1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Contraseña actual</label>
+              <input id="oldPassInput" type="text" placeholder="Ej: pass1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Nuevo Usuario</label>
+              <input id="newUserInput" type="text" placeholder="Ej: nuevoUser" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Nueva Contraseña</label>
+              <input id="newPassInput" type="text" placeholder="Ej: nuevaPass" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <button onclick="updateCredentialsBulk()" class="w-full mt-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded-xl transition-colors">
+            Aplicar Nuevo Usuario y Contraseña a la Lista
+          </button>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2 mb-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span> 3. Tiempo de Expiración de la Lista
+          </h3>
+          <div class="flex gap-2">
+            <input id="expiryDateInput" type="datetime-local" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500" />
+            <button onclick="setExpiryDate()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">
+              Guardar
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">Se guarda automáticamente en el navegador y se añade como comentario en el archivo M3U al exportar.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de acciones y validación -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-white">Canales Cargados (<span id="m3uTotalCount">0</span>)</h3>
+          <p class="text-[11px] text-slate-400">
+            <span class="text-emerald-400 font-semibold">Activos: <span id="m3uOnlineCount">0</span></span> &bull;
+            <span class="text-rose-400 font-semibold">Inactivos: <span id="m3uOfflineCount">0</span></span> &bull;
+            <span class="text-slate-400">Sin validar: <span id="m3uPendingCount">0</span></span>
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="validateAllM3u()" class="bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-3 py-2 rounded-xl">
+            Validar Todos
+          </button>
+          <button onclick="sendM3uToPlayer()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-xl">
+            Enviar a Ver TV
+          </button>
+          <button onclick="downloadUpdatedM3u()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-emerald-400 text-xs font-bold px-3 py-2 rounded-xl">
+            Descargar .M3U
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabla / Lista de canales para validar o renovar URL -->
+      <div id="m3uEntriesList" class="space-y-2 max-h-96 overflow-y-auto pr-1">
+        <div class="text-center py-8 text-xs text-slate-500 border border-dashed border-slate-800 rounded-xl">
+          Aún no hay lista cargada. Pega tu M3U arriba o pulsa <strong>"Demo"</strong> para probar el validador.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- VISTA 3: GUÍA EXACTA PARA CREAR EL APK EN GITHUB -->
+  <main id="apkView" class="flex-1 hidden max-w-4xl w-full mx-auto px-4 py-6 space-y-6 pb-16">
+    <div class="bg-gradient-to-r from-sky-900/40 to-indigo-900/40 border border-sky-500/30 p-5 rounded-2xl">
+      <h2 class="text-xl font-bold text-white mb-2">Cómo convertir tu HTML en APK usando GitHub Actions</h2>
+      <p class="text-sm text-slate-300">
+        No necesitas instalar Android Studio en tu PC. Con <strong>Capacitor</strong> + <strong>GitHub Actions</strong>, GitHub compila tu archivo <code class="text-sky-300">index.html</code> y te entrega el archivo <strong>.APK listo para descargar</strong> en tu celular.
+      </p>
+    </div>
+
+    <!-- Paso 1 -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <div class="flex items-center gap-3">
+        <span class="w-7 h-7 rounded-full bg-sky-500 text-white text-sm font-bold flex items-center justify-center">1</span>
+        <h3 class="text-base font-bold text-white">Estructura de carpetas en tu Repositorio de GitHub</h3>
+      </div>
+      <p class="text-xs text-slate-400">Crea un repositorio nuevo en GitHub y sube tus archivos respetando esta estructura exacta:</p>
+      <pre class="bg-slate-950 p-3 rounded-xl text-xs text-sky-300 overflow-x-auto border border-slate-800">mi-app-tv/
+├── www/
+│   └── index.html          &lt;-- Aquí pegas tu código HTML
+├── package.json
+├── capacitor.config.json
+└── .github/
+    └── workflows/
+        └── build-apk.yml   &lt;-- El compilador automático</pre>
+    </div>
+
+    <!-- Paso 2: package.json -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-full bg-sky-500 text-white text-sm font-bold flex items-center justify-center">2</span>
+          <h3 class="text-base font-bold text-white">Archivo <code class="text-sky-400">package.json</code></h3>
+        </div>
+        <button onclick="copyCode('codePackage')" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-400 px-3 py-1.5 rounded-lg border border-slate-700 font-semibold">Copiar</button>
+      </div>
+      <pre id="codePackage" class="bg-slate-950 p-3 rounded-xl text-xs text-emerald-300 overflow-x-auto border border-slate-800">{
+  "name": "tv-en-vivo-app",
+  "version": "1.0.0",
+  "description": "App Nativa TV en Vivo",
+  "scripts": {
+    "build": "echo 'Static HTML ready'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}</pre>
+    </div>
+
+    <!-- Paso 3: capacitor.config.json -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-full bg-sky-500 text-white text-sm font-bold flex items-center justify-center">3</span>
+          <h3 class="text-base font-bold text-white">Archivo <code class="text-sky-400">capacitor.config.json</code></h3>
+        </div>
+        <button onclick="copyCode('codeCap')" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-400 px-3 py-1.5 rounded-lg border border-slate-700 font-semibold">Copiar</button>
+      </div>
+      <pre id="codeCap" class="bg-slate-950 p-3 rounded-xl text-xs text-emerald-300 overflow-x-auto border border-slate-800">{
+  "appId": "com.mitv.envivo",
+  "appName": "TV en Vivo",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  }
+}</pre>
+    </div>
+
+    <!-- Paso 4: build-apk.yml -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-full bg-sky-500 text-white text-sm font-bold flex items-center justify-center">4</span>
+          <h3 class="text-base font-bold text-white">Archivo <code class="text-sky-400">.github/workflows/build-apk.yml</code></h3>
+        </div>
+        <button onclick="copyCode('codeYml')" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-400 px-3 py-1.5 rounded-lg border border-slate-700 font-semibold">Copiar</button>
+      </div>
+      <p class="text-xs text-slate-400">Cada vez que subas un cambio a la rama <code class="text-white">main</code>, GitHub creará tu APK y lo podrás descargar desde la pestaña <strong>Actions &rarr; Artifacts</strong>.</p>
+      <pre id="codeYml" class="bg-slate-950 p-3 rounded-xl text-xs text-amber-300 overflow-x-auto border border-slate-800">name: Build Android APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Instalar dependencias y preparar Android
+        run: |
+          npm install
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Compilar APK Debug
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Subir APK para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: TV-en-Vivo-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk</pre>
+    </div>
+
+    <!-- Paso 5 -->
+    <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-5">
+      <h3 class="text-base font-bold text-emerald-400 mb-1">5. ¡Descargar tu APK!</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Ve a tu repositorio en GitHub &rarr; pestaña <strong>Actions</strong> &rarr; haz clic en la ejecución verde más reciente &rarr; abajo verás la sección <strong>Artifacts</strong> y el botón para descargar <strong>TV-en-Vivo-APK.zip</strong>. Descomprímelo en tu celular e instala <code class="text-white">app-debug.apk</code>.
+      </p>
+    </div>
+  </main>
+
+  <!-- Modal para agregar canal M3U8 personalizado -->
+  <div id="addChannelModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl p-5 shadow-2xl">
+      <h3 class="text-lg font-bold text-white mb-4">Agregar Canal en Vivo</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Nombre del Canal</label>
+          <input id="newChannelName" type="text" placeholder="Ej: Mi Canal HD" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Categoría</label>
+          <input id="newChannelCat" type="text" placeholder="Ej: Deportes, Noticias..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">URL del Stream (.m3u8 o .mp4)</label>
+          <input id="newChannelUrl" type="url" placeholder="https://ejemplo.com/live/stream.m3u8" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+      </div>
+      <div class="flex gap-2 mt-5">
+        <button onclick="closeAddChannelModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold py-2.5 rounded-xl">Cancelar</button>
+        <button onclick="saveNewChannel()" class="flex-1 bg-sky-500 hover:bg-sky-400 text-white text-sm font-semibold py-2.5 rounded-xl">Guardar Canal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificación Toast (Sin usar alert) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 border border-sky-500/50 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl hidden z-50">
+    Copiado al portapapeles
+  </div>
+
+  <!-- Modal para Renovar URL Inactiva -->
+  <div id="renewUrlModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-2xl p-5 shadow-2xl">
+      <h3 class="text-base font-bold text-white mb-1">Renovar URL del Canal</h3>
+      <p id="renewChannelTitle" class="text-xs text-sky-400 mb-4 truncate"></p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Nueva URL (.m3u8 / .mp4)</label>
+          <input id="renewUrlInput" type="url" placeholder="https://nuevo-servidor.com/live/stream.m3u8" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+        </div>
+      </div>
+      <div class="flex gap-2 mt-5">
+        <button onclick="closeRenewModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold py-2.5 rounded-xl">Cancelar</button>
+        <button onclick="confirmRenewUrl()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl">Guardar y Activar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Cambiar entre pestaña de TV, Gestor M3U y Guía de APK en GitHub
+    function switchTab(tab) {
+      const tvView = document.getElementById('tvView');
+      const m3uView = document.getElementById('m3uView');
+      const apkView = document.getElementById('apkView');
+      const tabTvBtn = document.getElementById('tabTvBtn');
+      const tabM3uBtn = document.getElementById('tabM3uBtn');
+      const tabApkBtn = document.getElementById('tabApkBtn');
+
+      const inactiveClass = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white';
+      const activeClass = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-sky-500 text-white shadow';
+
+      tvView.classList.add('hidden');
+      m3uView.classList.add('hidden');
+      apkView.classList.add('hidden');
+      tabTvBtn.className = inactiveClass;
+      tabM3uBtn.className = inactiveClass;
+      tabApkBtn.className = inactiveClass;
+
+      if (tab === 'tv') {
+        tvView.classList.remove('hidden');
+        tabTvBtn.className = activeClass;
+      } else if (tab === 'm3u') {
+        m3uView.classList.remove('hidden');
+        tabM3uBtn.className = activeClass;
+        renderM3uEntries();
+        updateExpiryCountdown();
+      } else {
+        apkView.classList.remove('hidden');
+        tabApkBtn.className = activeClass;
+      }
+    }
+
+    // ==========================================
+    // GESTOR M3U: VALIDADOR, CREDENCIALES, EXPIRACIÓN
+    // ==========================================
+    let m3uEntries = [];
+    let renewTargetIndex = -1;
+    let expiryInterval = null;
+
+    // Cargar fecha de expiración guardada al iniciar
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedExpiry = localStorage.getItem('m3u_expiry_date');
+      if (savedExpiry) {
+        document.getElementById('expiryDateInput').value = savedExpiry;
+        startExpiryTimer();
+      }
+    });
+
+    function loadDemoM3u() {
+      const demo = `#EXTM3U
+#EXTINF:-1 group-title="PRUEBA",Big Buck Bunny HD
+https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
+#EXTINF:-1 group-title="CIENCIA",NASA TV Live
+https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8
+#EXTINF:-1 group-title="INACTIVO",Canal Caído Demo
+http://servidor-inactivo.ejemplo:8080/live/usuario1/pass1/999.m3u8`;
+      document.getElementById('m3uRawInput').value = demo;
+      parseRawM3u();
+    }
+
+    async function loadM3uFromUrl() {
+      const url = document.getElementById('m3uUrlInput').value.trim();
+      if (!url) return showToast('Ingresa una URL M3U válida');
+      showToast('Descargando lista M3U...');
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Error HTTP');
+        const text = await res.text();
+        document.getElementById('m3uRawInput').value = text;
+        parseRawM3u();
+      } catch (e) {
+        showToast('No se pudo cargar (posible bloqueo CORS). Pega el texto manualmente.');
+      }
+    }
+
+    function loadM3uFromFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('m3uRawInput').value = e.target.result;
+        parseRawM3u();
+      };
+      reader.readAsText(file);
+    }
+
+    function parseRawM3u() {
+      const raw = document.getElementById('m3uRawInput').value.trim();
+      if (!raw) return showToast('Pega o carga una lista M3U primero');
+
+      const lines = raw.split(/\r?\n/);
+      const parsed = [];
+      let currentInfo = null;
+
+      for (let line of lines) {
+        line = line.trim();
+        if (!line) continue;
+        if (line.startsWith('#EXTINF:')) {
+          const nameMatch = line.split(',').pop()?.trim() || 'Canal sin nombre';
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          currentInfo = {
+            name: nameMatch,
+            category: groupMatch ? groupMatch[1] : 'GENERAL',
+            extinf: line
+          };
+        } else if (!line.startsWith('#') && (line.startsWith('http://') || line.startsWith('https://'))) {
+          parsed.push({
+            id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+            name: currentInfo ? currentInfo.name : 'Canal ' + (parsed.length + 1),
+            category: currentInfo ? currentInfo.category : 'GENERAL',
+            extinf: currentInfo ? currentInfo.extinf : '#EXTINF:-1,Canal ' + (parsed.length + 1),
+            url: line,
+            status: 'pending' // pending | online | offline | checking
+          });
+          currentInfo = null;
+        }
+      }
+
+      m3uEntries = parsed;
+      renderM3uEntries();
+      showToast(`${parsed.length} canales cargados`);
+    }
+
+    function renderM3uEntries() {
+      const listEl = document.getElementById('m3uEntriesList');
+      const total = m3uEntries.length;
+      const online = m3uEntries.filter(x => x.status === 'online').length;
+      const offline = m3uEntries.filter(x => x.status === 'offline').length;
+      const pending = m3uEntries.filter(x => x.status === 'pending' || x.status === 'checking').length;
+
+      document.getElementById('m3uTotalCount').textContent = total;
+      document.getElementById('m3uOnlineCount').textContent = online;
+      document.getElementById('m3uOfflineCount').textContent = offline;
+      document.getElementById('m3uPendingCount').textContent = pending;
+
+      if (total === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-500 border border-dashed border-slate-800 rounded-xl">Aún no hay lista cargada. Pega tu M3U arriba o pulsa <strong>"Demo"</strong> para probar el validador.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = m3uEntries.map((item, idx) => {
+        let badge = '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-400">SIN VALIDAR</span>';
+        if (item.status === 'checking') badge = '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/20 text-sky-400">PROBANDO...</span>';
+        if (item.status === 'online') badge = '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-400">ACTIVO</span>';
+        if (item.status === 'offline') badge = '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/20 text-rose-400">INACTIVO</span>';
+
+        return `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                ${badge}
+                <span class="text-[10px] font-bold text-sky-400 uppercase">${item.category}</span>
+                <span class="text-xs font-bold text-white truncate">${item.name}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 font-mono truncate mt-1">${item.url}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="validateSingleM3u(${idx})" class="bg-slate-800 hover:bg-slate-700 text-sky-400 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700">Probar</button>
+              <button onclick="openRenewModal(${idx})" class="bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-amber-500/30">Renovar URL</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function validateSingleM3u(idx) {
+      if (!m3uEntries[idx]) return;
+      m3uEntries[idx].status = 'checking';
+      renderM3uEntries();
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      try {
+        const res = await fetch(m3uEntries[idx].url, { method: 'GET', signal: controller.signal });
+        clearTimeout(timeoutId);
+        m3uEntries[idx].status = res.ok ? 'online' : 'offline';
+      } catch (e) {
+        clearTimeout(timeoutId);
+        m3uEntries[idx].status = 'offline';
+      }
+      renderM3uEntries();
+    }
+
+    async function validateAllM3u() {
+      if (m3uEntries.length === 0) return showToast('No hay canales para validar');
+      showToast('Validando canales...');
+      for (let i = 0; i < m3uEntries.length; i++) {
+        await validateSingleM3u(i);
+      }
+      showToast('Validación completada');
+    }
+
+    function openRenewModal(idx) {
+      renewTargetIndex = idx;
+      const item = m3uEntries[idx];
+      document.getElementById('renewChannelTitle').textContent = item.name;
+      document.getElementById('renewUrlInput').value = item.url;
+      const modal = document.getElementById('renewUrlModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRenewModal() {
+      const modal = document.getElementById('renewUrlModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      renewTargetIndex = -1;
+    }
+
+    function confirmRenewUrl() {
+      const newUrl = document.getElementById('renewUrlInput').value.trim();
+      if (!newUrl || renewTargetIndex < 0) return showToast('Ingresa una URL válida');
+      m3uEntries[renewTargetIndex].url = newUrl;
+      m3uEntries[renewTargetIndex].status = 'online';
+      closeRenewModal();
+      renderM3uEntries();
+      showToast('URL renovada correctamente');
+    }
+
+    function updateCredentialsBulk() {
+      const oldUser = document.getElementById('oldUserInput').value.trim();
+      const oldPass = document.getElementById('oldPassInput').value.trim();
+      const newUser = document.getElementById('newUserInput').value.trim();
+      const newPass = document.getElementById('newPassInput').value.trim();
+
+      if (!oldUser || !newUser) return showToast('Ingresa el usuario actual y el nuevo usuario');
+      if (m3uEntries.length === 0) return showToast('Carga una lista M3U primero');
+
+      let updatedCount = 0;
+      m3uEntries = m3uEntries.map(item => {
+        let updatedUrl = item.url;
+        if (updatedUrl.includes(oldUser)) {
+          updatedUrl = updatedUrl.split(oldUser).join(newUser);
+          updatedCount++;
+        }
+        if (oldPass && newPass && updatedUrl.includes(oldPass)) {
+          updatedUrl = updatedUrl.split(oldPass).join(newPass);
+        }
+        return { ...item, url: updatedUrl };
+      });
+
+      renderM3uEntries();
+      showToast(`Credenciales actualizadas en ${updatedCount} canales`);
+    }
+
+    function setExpiryDate() {
+      const val = document.getElementById('expiryDateInput').value;
+      if (!val) {
+        localStorage.removeItem('m3u_expiry_date');
+        document.getElementById('expiryCountdown').textContent = 'Sin fecha límite';
+        return showToast('Fecha de expiración eliminada');
+      }
+      localStorage.setItem('m3u_expiry_date', val);
+      startExpiryTimer();
+      showToast('Tiempo de expiración guardado');
+    }
+
+    function startExpiryTimer() {
+      if (expiryInterval) clearInterval(expiryInterval);
+      updateExpiryCountdown();
+      expiryInterval = setInterval(updateExpiryCountdown, 1000);
+    }
+
+    function updateExpiryCountdown() {
+      const saved = localStorage.getItem('m3u_expiry_date');
+      const el = document.getElementById('expiryCountdown');
+      if (!el) return;
+      if (!saved) {
+        el.textContent = 'Sin fecha límite';
+        el.className = 'text-xs sm:text-sm font-bold text-amber-400';
+        return;
+      }
+      const diff = new Date(saved).getTime() - Date.now();
+      if (diff <= 0) {
+        el.textContent = 'LISTA EXPIRADA';
+        el.className = 'text-xs sm:text-sm font-bold text-rose-400';
+        return;
+      }
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      el.textContent = `${days}d ${hours}h ${mins}m restantes`;
+      el.className = 'text-xs sm:text-sm font-bold text-emerald-400';
+    }
+
+    function sendM3uToPlayer() {
+      if (m3uEntries.length === 0) return showToast('No hay canales cargados');
+      channels = m3uEntries.map(item => ({
+        id: item.id,
+        name: item.name,
+        category: item.category,
+        url: item.url
+      }));
+      renderChannels();
+      switchTab('tv');
+      playChannel(channels[0]);
+      showToast('Lista enviada al reproductor');
+    }
+
+    function downloadUpdatedM3u() {
+      if (m3uEntries.length === 0) return showToast('No hay canales para descargar');
+      const expiry = localStorage.getItem('m3u_expiry_date') || 'Sin límite';
+      let content = `#EXTM3U\n#EXPDATE:${expiry}\n`;
+      m3uEntries.forEach(item => {
+        content += `${item.extinf}\n${item.url}\n`;
+      });
+      const blob = new Blob([content], { type: 'audio/x-mpegurl;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'lista_actualizada.m3u';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Archivo lista_actualizada.m3u descargado');
+    }
+
+    // Lista inicial de canales para el reproductor de TV
+    let channels = [
+      {
+        id: '1',
+        name: 'Big Buck Bunny HD',
+        category: 'DEMO',
+        url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'
+      },
+      {
+        id: '2',
+        name: 'NASA TV Live',
+        category: 'CIENCIA',
+        url: 'https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8'
+      }
+    ];
+
+    let hlsInstance = null;
+    let activeChannelId = null;
+
+    // Inicializar la app al cargar
+    window.addEventListener('DOMContentLoaded', () => {
+      renderChannels();
+      if (channels.length > 0) {
+        playChannel(channels[0]);
+      }
+    });
+
+    // Renderizar la lista de canales en pantalla
+    function renderChannels() {
+      const container = document.getElementById('channelList');
+      const countEl = document.getElementById('channelCount');
+      countEl.textContent = `${channels.length} canales`;
+      container.innerHTML = '';
+
+      channels.forEach(ch => {
+        const isActive = ch.id === activeChannelId;
+        const card = document.createElement('button');
+        card.className = `w-full text-left p-3.5 rounded-2xl border transition-all flex items-center gap-3 ${
+          isActive
+            ? 'channel-active'
+            : 'bg-slate-900/70 border-slate-800 hover:border-slate-600'
+        }`;
+        card.onclick = () => playChannel(ch);
+
+        card.innerHTML = `
+          <div class="w-11 h-11 rounded-xl bg-slate-800 flex items-center justify-center shrink-0 border border-slate-700">
+            <svg class="w-5 h-5 ${isActive ? 'text-sky-400' : 'text-slate-400'}" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </div>
+          <div class="overflow-hidden">
+            <span class="text-[10px] font-bold tracking-wider text-sky-400 uppercase">${ch.category}</span>
+            <h4 class="text-sm font-semibold text-white truncate">${ch.name}</h4>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Reproducir un canal usando HLS.js o soporte nativo
+    function playChannel(channel) {
+      activeChannelId = channel.id;
+      document.getElementById('currentChannelTitle').textContent = channel.name;
+      document.getElementById('currentCategory').textContent = channel.category;
+      renderChannels();
+
+      const video = document.getElementById('videoPlayer');
+      const overlay = document.getElementById('videoOverlay');
+      const overlayText = document.getElementById('overlayText');
+
+      overlayText.textContent = `Cargando ${channel.name}...`;
+      overlay.classList.remove('hidden');
+
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+
+      if (Hls.isSupported() && channel.url.includes('.m3u8')) {
+        hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+        hlsInstance.loadSource(channel.url);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          overlay.classList.add('hidden');
+          video.play().catch(() => {});
+        });
+        hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+          if (data.fatal) {
+            overlayText.textContent = 'No se pudo conectar con este stream.';
+          }
+        });
+      } else if (video.canPlayType('application/vnd.apple.mpegurl') || !channel.url.includes('.m3u8')) {
+        video.src = channel.url;
+        video.addEventListener('loadedmetadata', () => {
+          overlay.classList.add('hidden');
+          video.play().catch(() => {});
+        }, { once: true });
+        video.addEventListener('error', () => {
+          overlayText.textContent = 'Error al cargar el video.';
+        }, { once: true });
+      } else {
+        overlayText.textContent = 'Formato no soportado en este navegador.';
+      }
+    }
+
+    // Modal para agregar canales
+    function openAddChannelModal() {
+      const modal = document.getElementById('addChannelModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAddChannelModal() {
+      const modal = document.getElementById('addChannelModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveNewChannel() {
+      const name = document.getElementById('newChannelName').value.trim();
+      const cat = document.getElementById('newChannelCat').value.trim() || 'GENERAL';
+      const url = document.getElementById('newChannelUrl').value.trim();
+
+      if (!name || !url) {
+        showToast('Completa el nombre y la URL del canal');
+        return;
+      }
+
+      const newCh = {
+        id: Date.now().toString(),
+        name,
+        category: cat.toUpperCase(),
+        url
+      };
+
+      channels.unshift(newCh);
+      document.getElementById('newChannelName').value = '';
+      document.getElementById('newChannelCat').value = '';
+      document.getElementById('newChannelUrl').value = '';
+      closeAddChannelModal();
+      playChannel(newCh);
+      showToast('Canal agregado correctamente');
+    }
+
+    // Copiar código al portapapeles
+    function copyCode(elementId) {
+      const text = document.getElementById(elementId).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Código copiado al portapapeles');
+      }).catch(() => {
+        showToast('Selecciona y copia el texto manualmente');
+      });
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2500);
+    }
+  </script>
+</body>
+</html>
